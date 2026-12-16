@@ -225,7 +225,8 @@
   /* ---------------- 器皿 ---------------- */
   const VESSEL_DEF = {
     tube: { name:'试管', w:90, h:150 },
-    beaker: { name:'烧杯', w:130, h:130 }
+    beaker: { name:'烧杯', w:130, h:130 },
+    flask: { name:'锥形瓶', w:120, h:150 }
   };
 
   function addVessel(type){
@@ -243,7 +244,7 @@
     if(r.solid || r.kind === 'metal'){
       const gm = (massEl && massEl.value !== '' && isFinite(Number(massEl.value))) ? Number(massEl.value) : 1;
       const fm = (formEl && formEl.value) || 'chunk';
-      v.items.push({ id: rid, vol: gm, conc: 0, form: fm });
+      v.items.push({ id: rid, vol: gm, conc: 0, form: fm, fall: 1 });
     }
     else {
       const cus = (concEl.value !== '' && isFinite(Number(concEl.value))) ? Number(concEl.value) : null;
@@ -347,9 +348,11 @@
     const W = canvas.width, H = canvas.height;
     ctx.clearRect(0,0,W,H);
     const isTube = v.type === 'tube';
-    const bodyW = isTube ? W*0.52 : W*0.78;
-    const bodyH = isTube ? H*0.86 : H*0.72;
-    const bx = (W-bodyW)/2, by = isTube ? H*0.08 : H*0.2;
+    const isFlask = v.type === 'flask';
+    const bodyW = isFlask ? W*0.8 : (isTube ? W*0.52 : W*0.78);
+    const bodyH = isFlask ? H*0.87 : (isTube ? H*0.86 : H*0.72);
+    const bx = (W-bodyW)/2, by = isFlask ? H*0.08 : (isTube ? H*0.08 : H*0.2);
+    const neckW = W*0.24, neckBot = by + H*0.26;
 
     // 玻璃轮廓
     ctx.save();
@@ -363,6 +366,17 @@
       ctx.lineTo(bx+bodyW, by);
       ctx.stroke();
       ctx.fillStyle = 'rgba(200,225,250,0.05)'; ctx.fill();
+    } else if(isFlask){
+      ctx.beginPath();
+      ctx.moveTo(W/2-neckW/2, by);
+      ctx.lineTo(W/2-neckW/2, neckBot);
+      ctx.lineTo(bx, by+bodyH);
+      ctx.lineTo(bx+bodyW, by+bodyH);
+      ctx.lineTo(W/2+neckW/2, neckBot);
+      ctx.lineTo(W/2+neckW/2, by);
+      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W/2-neckW/2-4, by); ctx.lineTo(W/2+neckW/2+4, by); ctx.stroke();
+      ctx.fillStyle = 'rgba(200,225,250,0.05)'; ctx.fill();
     } else {
       ctx.beginPath();
       ctx.moveTo(bx, by);
@@ -375,8 +389,9 @@
       ctx.fillStyle = 'rgba(200,225,250,0.05)'; ctx.fill();
     }
     // 液面
-    const hasLiquid = v.items && v.items.length > 0;
-    const level = 0.45 + Math.min(0.35, (v.items||[]).reduce((s,it)=>s+(it.vol||0),0)/160);
+    const liquids = (v.items||[]).filter(it => { const r = R[it.id]; return r && !(r.solid || r.kind==='metal'); });
+    const hasLiquid = liquids.length > 0;
+    const level = 0.45 + Math.min(0.35, liquids.reduce((s,it)=>s+(it.vol||0),0)/160);
     const liqTop = by + bodyH*(1-level);
     if(hasLiquid){
       const pr = v.pr || parseResult(v.res);
@@ -391,6 +406,15 @@
         ctx.quadraticCurveTo(bx+2, by+bodyH-3, W/2, by+bodyH-3);
         ctx.quadraticCurveTo(bx+bodyW-2, by+bodyH-3, bx+bodyW-2, by+bodyH-13);
         ctx.lineTo(bx+bodyW-2, liqTop);
+        ctx.closePath();
+      } else if(isFlask){
+        const yb = by+bodyH-3;
+        const hw = y => (y >= neckBot ? neckW/2 + (bodyW-neckW)/2*((y-neckBot)/(yb-neckBot)) : neckW/2);
+        ctx.beginPath();
+        ctx.moveTo(W/2-hw(liqTop), liqTop);
+        ctx.lineTo(W/2+hw(liqTop), liqTop);
+        ctx.lineTo(W/2+hw(yb), yb);
+        ctx.lineTo(W/2-hw(yb), yb);
         ctx.closePath();
       } else {
         ctx.beginPath(); ctx.rect(bx+2, liqTop, bodyW-4, by+bodyH-3-liqTop);
@@ -449,6 +473,34 @@
         });
       }
     }
+    // 固体（块状/粉末，带下落动画）
+    const sols = (v.items||[]).filter(it => { const r = R[it.id]; return r && (r.solid || r.kind==='metal'); });
+    const now = performance.now();
+    sols.forEach((it, si) => {
+      const r = R[it.id]; const col = rgbOf(r.color, [190,190,190]);
+      const baseY = by + bodyH - 4;
+      const fall = Math.max(0, it.fall||0);
+      const y0 = baseY - fall * bodyH * 0.55;
+      const pow = it.form === 'powder';
+      const n = pow ? 46 : 9;
+      for(let k=0;k<n;k++){
+        const seed = ((it.id.length*31 + k*97 + si*57) % 1000)/1000;
+        const seed2 = ((k*53 + it.id.length*17 + si*29) % 997)/997;
+        const x = bx + bodyW*0.08 + seed*bodyW*0.84;
+        const wob = Math.sin(now/260 + k)* (pow?0.8:1.2);
+        const yy = y0 - (pow ? seed2*Math.min(16, bodyH*0.12) : Math.floor(k/3)*3.2) - wob;
+        if(pow){
+          ctx.beginPath(); ctx.arc(x, yy, 0.9+seed2*1.1, 0, Math.PI*2);
+          ctx.fillStyle = rgbCss(col, 0.92); ctx.fill();
+        } else {
+          ctx.save(); ctx.translate(x, yy); ctx.rotate((seed-0.5)*1.4);
+          const s = 3.2 + seed2*2.4;
+          ctx.fillStyle = rgbCss(col, 0.95);
+          ctx.fillRect(-s/2, -s/2, s, s);
+          ctx.restore();
+        }
+      }
+    });
     // 火焰
     if(v.heating){
       const fx = W/2, fy = H-6;
@@ -479,6 +531,7 @@
         v.particles.forEach(p => { if(p.sed){ p.h = stack; stack += 0.8; } });
         v.bubbles.forEach(b => { b.y += b.vy * (v.heating ? 2.4 : 1); });
         v.bubbles = v.bubbles.filter(b => b.y > -0.05);
+        (v.items||[]).forEach(it => { if(it.fall) it.fall = Math.max(0, it.fall - 0.055); });
         drawVessel(v, v.canvas);
       }
     });
@@ -491,6 +544,7 @@
     const defs = [
       ['🧪 试管', ()=>{ addVessel('tube'); }],
       ['🧫 烧杯', ()=>{ addVessel('beaker'); }],
+      ['🔬 锥形瓶', ()=>{ addVessel('flask'); }],
       ['💧 加蒸馏水', ()=>{ if(selectedVessel){ const v = vessels.find(x=>x.id===selectedVessel); if(v){ addReagentTo(v,'water'); renderBench(); } } else msg.textContent='先点一个器皿再加水。'; }],
       ['🚿 全部倒掉', ()=>{ while(vessels.length) vessels.pop(); selectedVessel=null; renderBench(); }]
     ];
