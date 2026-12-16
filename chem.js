@@ -169,6 +169,35 @@ function simulate(items, opts){
     return finish(obs, eqs, '分层 / 乳白色', null, '乳浊液');
   }
 
+  /* ---------- 活泼金属 + 水（爆炸/气泡） ---------- */
+  const anyWater = hasWater || get('H2O') > 0 || V > 0.0002;
+  const cntEl = sym => solids.filter(x => x.id === 'E_' + sym || (R[x.id] && R[x.id].elem === sym)).length;
+  if(anyWater && cntEl('Na') > 0){
+    const nNa = cntEl('Na');
+    addObs('“噗——”钠块浮在水面上，熔成一颗银亮的小球，嘶嘶作响、四处游动，水里冒出细密的气泡（H₂↑）。');
+    addEq('2Na + 2H₂O = 2NaOH + H₂↑');
+    add('Na', 0.02 * nNa); add('OH', 0.02 * nNa);
+    if(nNa >= 2){
+      addObs('没过几秒——“轰！”放出的热把氢气点着了，火球从杯里猛地蹿起，玻璃当场炸裂，钠块和碱液四处飞溅——**爆炸**！');
+      addEq('2H₂ + O₂ --点燃--> 2H₂O');
+    }
+  }
+  if(anyWater && cntEl('K') > 0){
+    addObs('钾比钠凶猛十倍：还没落稳就“砰”地一下窜起紫色火焰，烧杯炸成碎片——**爆炸**！');
+    addEq('2K + 2H₂O = 2KOH + H₂↑');
+    add('K', 0.02); add('OH', 0.02);
+  }
+  if(anyWater && cntEl('Ca') > 0){
+    addObs('钙块沉在杯底，表面咕嘟咕嘟地冒着气泡，溶液渐渐变浑（Ca(OH)₂ 微溶）。');
+    addEq('Ca + 2H₂O = Ca(OH)₂ + H₂↑');
+    add('Ca', 0.01); add('OH', 0.02);
+  }
+  if(anyWater && cntEl('Li') > 0){
+    addObs('锂块轻飘飘地在水面上游动，安静地冒着气泡（反应比钠平缓得多）。');
+    addEq('2Li + 2H₂O = 2LiOH + H₂↑');
+    add('Li', 0.02); add('OH', 0.02);
+  }
+
   /* ---------- 强酸强碱中和 ---------- */
   const nH = get('H'), nOH = get('OH');
   if(nH > 0 && nOH > 0){
@@ -195,19 +224,19 @@ function simulate(items, opts){
   if(get('H') > 0 && get('CO3') > 0){
     const k = Math.min(get('H')/2, get('CO3'));
     sub('H', 2*k); sub('CO3', k); add('CO2', k);
-    addObs('有气泡产生，气体能使澄清石灰水变浑浊：CO₂↑');
+    addObs('“咕嘟咕嘟”，杯底冒起一串串气泡，气体能让澄清石灰水变浑浊：CO₂↑');
     addEq('CO₃²⁻ + 2H⁺ = CO₂↑ + H₂O');
   }
   if(get('H') > 0 && get('HCO3') > 0){
     const k = Math.min(get('H'), get('HCO3'));
     sub('H', k); sub('HCO3', k); add('CO2', k);
-    addObs('有气泡产生（CO₂↑）。');
+    addObs('“咕嘟咕嘟”冒出气泡（CO₂↑）。');
     addEq('HCO₃⁻ + H⁺ = CO₂↑ + H₂O');
   }
   if(get('H') > 0 && get('S') > 0){
     const k = Math.min(get('H')/2, get('S'));
     sub('H', 2*k); sub('S', k); add('H2S', k);
-    addObs('有臭鸡蛋气味的气体逸出（H₂S↑，有毒，通风处做）。');
+    addObs('一股臭鸡蛋味飘出来（H₂S↑，有毒，记得通风）。');
     addEq('S²⁻ + 2H⁺ = H₂S↑');
   }
   if(get('NH4') > 0 && get('OH') > 0 && opts.heat){
@@ -257,7 +286,7 @@ function simulate(items, opts){
     const k = Math.min(get('MnO4')/2, get('H2O2')/5, get('H')/6);
     if(k>0){
       sub('MnO4', 2*k); sub('H2O2', 5*k); sub('H', 6*k); add('Mn2', 2*k); add('O2', 5*k);
-      addObs('紫红色褪去，有气泡产生（O₂↑）。');
+      addObs('紫红色慢慢褪尽，气泡“咕嘟嘟”地翻上来（O₂↑）。');
       addEq('2MnO₄⁻ + 5H₂O₂ + 6H⁺ = 2Mn²⁺ + 5O₂↑ + 8H₂O');
     }
   }
@@ -293,7 +322,7 @@ function simulate(items, opts){
       if(k>0){
         sub('H', 2*k); add(s.id==='Zn'?'Zn2':'Fe2', k); add('H2', k);
         s.moles -= k;
-        addObs('金属表面有气泡产生（H₂↑），逐渐溶解。');
+        addObs('金属表面密密麻麻鼓着气泡（H₂↑），金属一点点变细、溶解。');
         addEq((s.id==='Zn'?'Zn':'Fe') + ' + 2H⁺ = ' + (s.id==='Zn'?'Zn²⁺':'Fe²⁺') + ' + H₂↑');
       }
     }
@@ -304,7 +333,7 @@ function simulate(items, opts){
       const k = Math.min(s.moles, get('Cu2'));
       if(k>0){
         sub('Cu2', k); add('Zn2', k); add('Cu(s)', k); s.moles -= k;
-        addObs('锌片表面析出红色固体（Cu），溶液蓝色变浅。');
+        addObs('锌片表面一颗颗析出红色固体（Cu），溶液像兑了水一样蓝色变浅。');
         addEq('Zn + Cu²⁺ = Zn²⁺ + Cu');
       }
     }
@@ -312,7 +341,7 @@ function simulate(items, opts){
       const k = Math.min(s.moles, get('Cu2'));
       if(k>0){
         sub('Cu2', k); add('Fe2', k); add('Cu(s)', k); s.moles -= k;
-        addObs('铁钉表面析出红色固体（Cu），溶液由蓝色变浅绿色。');
+        addObs('铁钉表面裹上一层红色的铜，溶液由蓝慢慢转成浅绿。');
         addEq('Fe + Cu²⁺ = Fe²⁺ + Cu');
       }
     }
