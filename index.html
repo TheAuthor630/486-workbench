@@ -801,6 +801,7 @@ function latexToExpr(tex){
     return out;
   }
   let e = conv(t);
+  e = e.replace(/(^|[^a-zA-Z])d([xyzt])(?![a-zA-Z])/gi, '$1');
   e = e.replace(/\{/g,'(').replace(/\}/g,')');
   e = e.replace(/\^\(\^\)\s*/g, '^');
   e = e.replace(/(\d)\s*(?=[a-zA-Z(])/g, '$1*');
