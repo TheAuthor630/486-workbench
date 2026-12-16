@@ -807,13 +807,27 @@ function latexToExpr(tex){
   e = e.replace(/(\d)\s*(?=[a-zA-Z(])/g, '$1*');
   return e.trim().replace(/\s+/g,'');
 }
+function arithSteps(src){
+  try{
+    const s = String(src).replace(/\s+/g,'').replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+    let i=0; const steps=[];
+    const peek=()=>s[i];
+    const num=()=>{ const m=/^[0-9]+(?:\.[0-9]+)?/.exec(s.slice(i)); if(!m) throw new Error('bad'); i+=m[0].length; return parseFloat(m[0]); };
+    const rd=v=>Number(v.toFixed(6));
+    const primary=()=>{ if(peek()==='('){ i++; const v=expr(); if(s[i]===')') i++; return v; } if(peek()==='-'){ i++; return -primary(); } return num(); };
+    const term=()=>{ let v=primary(); while(peek()==='*'||peek()==='/'){ const op=s[i++]; const b=primary(); const r=rd(op==='*'?v*b:v/b); steps.push(rd(v)+' '+op+' '+rd(b)+' = '+r); v=r; } return v; };
+    const expr=()=>{ let v=term(); while(peek()==='+'||peek()==='-'){ const op=s[i++]; const b=term(); const r=rd(op==='+'?v+b:v-b); steps.push(rd(v)+' '+op+' '+rd(b)+' = '+r); v=r; } return v; };
+    const val=expr(); if(i<s.length) throw new Error('rest');
+    return { val, steps };
+  }catch(e){ return null; }
+}
 function ocrUse(){
   const tex = document.getElementById('ocr-tex').value.trim();
   const msg = document.getElementById('ocr-msg');
   if(!tex){ msg.textContent = '先识别或填 LaTeX。'; return; }
   try{
     // 特殊写法：求导、定积分、极限
-    let body = tex;
+    let body = tex.replace(/[=＝]\s*$/,'').trim();
     let kind = 'func', lo = null, hi = null, limv = null;
     let m;
     if((m = body.match(/^\s*\\frac\s*\{?\s*d\s*\}?\s*\{?\s*d\s*x\s*\}?\s*(.+)$/))){
@@ -861,6 +875,8 @@ function ocrUse(){
         let cval = NaN; try{ cval = evalAst(ast, NaN); }catch(e){}
         if(Number.isFinite(cval)){
           ans = pretty(expr) + ' = ' + fmt(cval) + '（普通数值运算）';
+          const st = arithSteps(expr);
+          if(st && st.steps.length) ans += '\n计算过程：\n' + st.steps.join('\n');
         } else {
         const an = analyze(f);
         const parts = ['f(x) = ' + pretty(expr)];
