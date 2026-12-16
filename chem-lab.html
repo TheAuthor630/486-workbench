@@ -37,6 +37,15 @@
   .log .meta{color:#ffd9b0;font-size:12px;margin-top:4px}
   .hint{font-size:11px;color:var(--dim);line-height:1.5;margin-top:6px}
   .msg{font-size:12px;color:#ffb27a;min-height:18px;margin-top:6px}
+.ptable{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;font-size:10px}
+.ptable .pcell{position:relative;border:1px solid var(--line);border-radius:4px;padding:2px 1px;text-align:center;cursor:pointer;color:#12161d;font-weight:700;line-height:1.15;min-height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.ptable .pcell .z{font-size:8px;position:absolute;top:1px;left:2px;font-weight:400;opacity:.8}
+.ptable .pcell .cn{font-size:9px;font-weight:400}
+.ptable .pcell.on{outline:2px solid var(--accent)}
+.ptable .ph{display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--dim);border:1px dashed var(--line);border-radius:4px;min-height:34px}
+.ptable .rowlab{display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--dim)}
+.ptable-legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;font-size:10px;color:var(--dim)}
+.ptable-legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:3px}
 </style>
 </head>
 <body>
@@ -46,6 +55,20 @@
   <a href="index.html">← 回工作台</a>
 </header>
 <main>
+  <section style="grid-column:1 / -1">
+    <div class="card">
+      <h2>元素周期表（IUPAC 标准排布）</h2>
+      <div id="ptable" class="ptable"></div>
+      <div class="ptable-legend" id="ptable-legend"></div>
+      <div class="hint">点元素即选中，再去实验台点器皿加入；左侧试剂架最下面也有「元素周期表」一栏。</div>
+      <h2 style="margin-top:12px">手写试剂 / 方程式</h2>
+      <div class="row" style="display:flex;gap:6px;flex-wrap:wrap">
+        <input id="manual-in" type="text" placeholder="NaCl；Na + Cl2；Na + Cl2 -> NaCl" style="flex:1;min-width:160px;background:#111621;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 8px">
+        <button class="chip" onclick="addManual()">加入 / 反应</button>
+      </div>
+      <div class="hint" id="manual-msg"></div>
+    </div>
+  </section>
   <!-- 左：器材 + 试剂 -->
   <section>
     <div class="card">
@@ -101,7 +124,7 @@
   </section>
 </main>
 
-<script src="chem.js?v=4"></script>
+<script src="chem.js?v=5"></script>
 <script>
 (function(){
   'use strict';
@@ -472,12 +495,14 @@
     const box = document.getElementById('reagents');
     const cats = Chem.CATS || {indicator:[], organic:[], mixture:[]};
     const ind = cats.indicator || [], org = cats.organic || [], mix = cats.mixture || [];
+    const els = cats.elements || [];
     const all = Chem.REAGENTS.map(r=>r.id);
     const groups = [
-      { n:'1', title:'无机化合物', ids:all.filter(id=>!ind.includes(id)&&!org.includes(id)&&!mix.includes(id)), color:'#bfe3ff' },
+      { n:'1', title:'无机化合物', ids:all.filter(id=>!ind.includes(id)&&!org.includes(id)&&!mix.includes(id)&&!els.includes(id)), color:'#bfe3ff' },
       { n:'2', title:'有机化合物', ids:org, color:'#ffd0e0' },
       { n:'3', title:'指示剂', ids:ind, color:'#ffd9b0' },
-      { n:'4', title:'混合物', ids:mix, color:'#c7f0c7' }
+      { n:'4', title:'混合物', ids:mix, color:'#c7f0c7' },
+      { n:'5', title:'元素周期表', ids:els, color:'#c9d8ff' }
     ];
     groups.forEach((g, gi) => {
       if(!g.ids || !g.ids.length) return;
@@ -549,6 +574,218 @@
     if(res) pushLog(title, res);
   }
 
+
+  /* ================= 元素周期表 + 手写试剂/方程式 ================= */
+  const EL_INFO = {};
+  (function(){
+    const PERIOD6 = ['Cs','Ba','__LN__','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn'];
+    const PERIOD7 = ['Fr','Ra','__AN__','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+    const LN = ['La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu'];
+    const AN = ['Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr'];
+    const ROWS = [
+      ['H',null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,'He'],
+      ['Li','Be',null,null,null,null,null,null,null,null,null,null,'B','C','N','O','F','Ne'],
+      ['Na','Mg',null,null,null,null,null,null,null,null,null,null,'Al','Si','P','S','Cl','Ar'],
+      ['K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr'],
+      PERIOD6, PERIOD7
+    ];
+    window.__ELROWS__ = ROWS; window.__ELLN__ = LN; window.__ELAN__ = AN;
+    window.__ELMETA__ = {
+      names: { H:'氢',He:'氦',Li:'锂',Be:'铍',B:'硼',C:'碳',N:'氮',O:'氧',F:'氟',Ne:'氖',Na:'钠',Mg:'镁',Al:'铝',Si:'硅',P:'磷',S:'硫',Cl:'氯',Ar:'氩',K:'钾',Ca:'钙',Sc:'钪',Ti:'钛',V:'钒',Cr:'铬',Mn:'锰',Fe:'铁',Co:'钴',Ni:'镍',Cu:'铜',Zn:'锌',Ga:'镓',Ge:'锗',As:'砷',Se:'硒',Br:'溴',Kr:'氪',Rb:'铷',Sr:'锶',Y:'钇',Zr:'锆',Nb:'铌',Mo:'钼',Tc:'锝',Ru:'钌',Rh:'铑',Pd:'钯',Ag:'银',Cd:'镉',In:'铟',Sn:'锡',Sb:'锑',Te:'碲',I:'碘',Xe:'氙',Cs:'铯',Ba:'钡',La:'镧',Ce:'铈',Pr:'镨',Nd:'钕',Pm:'钷',Sm:'钐',Eu:'铕',Gd:'钆',Tb:'铽',Dy:'镝',Ho:'钬',Er:'铒',Tm:'铥',Yb:'镱',Lu:'镥',Hf:'铪',Ta:'钽',W:'钨',Re:'铼',Os:'锇',Ir:'铱',Pt:'铂',Au:'金',Hg:'汞',Tl:'铊',Pb:'铅',Bi:'铋',Po:'钋',At:'砹',Rn:'氡',Fr:'钫',Ra:'镭',Ac:'锕',Th:'钍',Pa:'镤',U:'铀',Np:'镎',Pu:'钚',Am:'镅',Cm:'锔',Bk:'锫',Cf:'锎',Es:'锿',Fm:'镄',Md:'钔',No:'锘',Lr:'铹',Rf:'𬬻',Db:'𬭊',Sg:'𬭳',Bh:'𬭛',Hs:'𬭶',Mt:'鿏',Ds:'𫟼',Rg:'𬬭',Cn:'鿔',Nh:'鿭',Fl:'𫓧',Mc:'镆',Lv:'𫟷',Ts:'鿬',Og:'鿫' },
+      cat: {
+        alk:['Li','Na','K','Rb','Cs','Fr'], ae:['Be','Mg','Ca','Sr','Ba','Ra'], tm:['Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn'],
+        pt:['Al','Ga','In','Sn','Tl','Pb','Bi','Po','Nh','Fl','Mc','Lv'], mt:['B','Si','Ge','As','Sb','Te'], nm:['H','C','N','O','P','S','Se'], hal:['F','Cl','Br','I','At','Ts'], ng:['He','Ne','Ar','Kr','Xe','Rn','Og'], ln:LN, an:AN
+      }
+    };
+    const meta = window.__ELMETA__;
+    const ORDER = ['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr','Nb','Mo','Tc','Ru','Rh','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Ce','Pr','Nd','Pm','Sm','Eu','Gd','Tb','Dy','Ho','Er','Tm','Yb','Lu','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Po','At','Rn','Fr','Ra','Ac','Th','Pa','U','Np','Pu','Am','Cm','Bk','Cf','Es','Fm','Md','No','Lr','Rf','Db','Sg','Bh','Hs','Mt','Ds','Rg','Cn','Nh','Fl','Mc','Lv','Ts','Og'];
+    ORDER.forEach((sym, i) => {
+      let cat = 'pt';
+      for(const k in meta.cat){ if(meta.cat[k].includes(sym)){ cat = k; break; } }
+      EL_INFO[sym] = { z: i+1, cn: meta.names[sym]||sym, cat: cat };
+    });
+  })();
+  const EL_ROWS = window.__ELROWS__, EL_LN = window.__ELLN__, EL_AN = window.__ELAN__;
+  const CAT_COLORS = { alk:'#f4a9a9', ae:'#f7c6a3', tm:'#a9c9f4', pt:'#bfe3ff', mt:'#c7f0c7', nm:'#f2e6a0', hal:'#ffd0e0', ng:'#e0c7f0', ln:'#f0d7b0', an:'#d7c7f0' };
+  const CAT_NAMES = { alk:'碱金属', ae:'碱土金属', tm:'过渡金属', pt:'主族金属', mt:'类金属', nm:'非金属', hal:'卤素', ng:'稀有气体', ln:'镧系', an:'锕系' };
+  const ELEMENT_IDS = [];
+  function elementReagentId(sym){
+    if(R[sym] && R[sym].kind === 'metal') return sym;
+    return 'E_' + sym;
+  }
+  function ensureElementReagent(sym){
+    const info = EL_INFO[sym]; if(!info) return null;
+    const id = elementReagentId(sym);
+    if(!R[id]){
+      const metal = /^(alk|ae|tm|pt|ln|an)$/.test(info.cat);
+      const r = { id, name: info.cn + ' ' + sym, conc:0, ions: metal ? {} : {}, solid:true, kind: metal ? 'metal' : 'element', elem: sym, cat: 'element' };
+      if(Chem.registerReagent) Chem.registerReagent(r);
+      R[id] = r;
+    }
+    if(ELEMENT_IDS.indexOf(id) < 0) ELEMENT_IDS.push(id);
+    return id;
+  }
+  function initElements(){
+    for(const sym in EL_INFO) ensureElementReagent(sym);
+    if(Chem.CATS) Chem.CATS.elements = ELEMENT_IDS.slice();
+    // 选择高亮同步
+  }
+  function elCell(sym){
+    const info = EL_INFO[sym];
+    const b = document.createElement('button');
+    b.className = 'pcell'; b.type = 'button';
+    b.style.background = CAT_COLORS[info.cat] || '#ccc';
+    b.innerHTML = '<span class="z">'+info.z+'</span>'+sym+'<span class="cn">'+info.cn+'</span>';
+    b.title = info.z + ' · ' + info.cn + ' ' + sym + ' · ' + (CAT_NAMES[info.cat]||'');
+    b.onclick = ()=>{ pickElement(sym); };
+    return b;
+  }
+  function buildPeriodic(){
+    const box = document.getElementById('ptable'); if(!box) return;
+    box.innerHTML = '';
+    EL_ROWS.forEach((row, ri)=>{
+      row.forEach((sym, gi)=>{
+        if(!sym || String(sym).indexOf('__')===0){
+          const d = document.createElement('div'); d.className = 'ph';
+          if(ri===5 && gi===2) d.textContent = '57-71';
+          else if(ri===6 && gi===2) d.textContent = '89-103';
+          d.style.gridColumn = String(gi+1); d.style.gridRow = String(ri+1);
+          box.appendChild(d); return;
+        }
+        const c = elCell(sym); c.style.gridColumn = String(gi+1); c.style.gridRow = String(ri+1);
+        box.appendChild(c);
+      });
+    });
+    [['镧系', EL_LN, 9], ['锕系', EL_AN, 10]].forEach(([label, arr, grow])=>{
+      const lab = document.createElement('div'); lab.className='rowlab'; lab.textContent = label;
+      lab.style.gridColumn='1'; lab.style.gridRow=String(grow); box.appendChild(lab);
+      arr.forEach((sym, i)=>{ const c = elCell(sym); c.style.gridColumn = String(i+3); c.style.gridRow = String(grow); box.appendChild(c); });
+    });
+    const lg = document.getElementById('ptable-legend');
+    if(lg){
+      lg.innerHTML = Object.keys(CAT_NAMES).map(k => '<span><i style="background:'+CAT_COLORS[k]+'"></i>'+CAT_NAMES[k]+'</span>').join('');
+    }
+  }
+  function pickElement(sym){
+    const id = elementReagentId(sym);
+    const r = R[id]; if(!r) return;
+    selectedReagent = id;
+    document.querySelectorAll('.chip.on,.pcell.on').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.pcell').forEach(x=>{ if(x.title && x.title.indexOf('· ' + sym + ' ') >= 0) x.classList.add('on'); });
+    msg.textContent = '已选：' + r.name + ' → 点要加入的器皿。';
+  }
+
+  /* 手写试剂 / 方程式 */
+  const CATIONS = [
+    {id:'H',q:1,f:'H'},{id:'Li',q:1,f:'Li'},{id:'Na',q:1,f:'Na'},{id:'K',q:1,f:'K'},{id:'Rb',q:1,f:'Rb'},{id:'Cs',q:1,f:'Cs'},
+    {id:'NH4',q:1,f:'NH4'},{id:'Ag',q:1,f:'Ag'},
+    {id:'Mg',q:2,f:'Mg'},{id:'Ca',q:2,f:'Ca'},{id:'Ba',q:2,f:'Ba'},{id:'Sr',q:2,f:'Sr'},{id:'Zn',q:2,f:'Zn'},{id:'Cu2',q:2,f:'Cu'},{id:'Fe2',q:2,f:'Fe'},{id:'Pb',q:2,f:'Pb'},{id:'Mn2',q:2,f:'Mn'},
+    {id:'Fe3',q:3,f:'Fe'},{id:'Al',q:3,f:'Al'}
+  ];
+  const ANIONS = [
+    {id:'OH',q:1,f:'OH'},{id:'F',q:1,f:'F'},{id:'Cl',q:1,f:'Cl'},{id:'Br',q:1,f:'Br'},{id:'I',q:1,f:'I'},{id:'NO3',q:1,f:'NO3'},{id:'ClO3',q:1,f:'ClO3'},{id:'CN',q:1,f:'CN'},{id:'SCN',q:1,f:'SCN'},{id:'MnO4',q:1,f:'MnO4'},{id:'HCO3',q:1,f:'HCO3'},{id:'HSO4',q:1,f:'HSO4'},{id:'Ac',q:1,f:'Ac'},
+    {id:'CO3',q:2,f:'CO3'},{id:'SO4',q:2,f:'SO4'},{id:'SO3',q:2,f:'SO3'},{id:'S',q:2,f:'S'},{id:'CrO4',q:2,f:'CrO4'},{id:'Cr2O7',q:2,f:'Cr2O7'},{id:'C2O4',q:2,f:'C2O4'},{id:'HPO4',q:2,f:'HPO4'},{id:'SiO3',q:2,f:'SiO3'},
+    {id:'PO4',q:3,f:'PO4'}
+  ];
+  const PAIR_MAP = {};
+  function gcd(a,b){ while(b){ const t=a%b; a=b; b=t; } return a; }
+  (function(){
+    for(const c of CATIONS) for(const a of ANIONS){
+      const g = gcd(c.q, a.q), nc = a.q/g, na = c.q/g;
+      if(nc > 12 || na > 12) continue;
+      const f = c.f + (nc>1?nc:'') + (na>1 ? '(' + a.f + ')' + na : a.f);
+      const ions = {}; ions[c.id] = nc; ions[a.id] = na;
+      if(!PAIR_MAP[f]) PAIR_MAP[f] = ions;
+    }
+  })();
+  const MANUAL_ALIAS = {
+    'HCl':'HCl','H2SO4':'H2SO4','HNO3':'HNO3','HAc':'HAc','CH3COOH':'HAc','NaOH':'NaOH','NH3':'NH3','NH4Cl':'NH4Cl',
+    'FeCl3':'FeCl3','FeSO4':'FeSO4','CuSO4':'CuSO4','ZnSO4':'ZnSO4','AgNO3':'AgNO3','NaCl':'NaCl','Na2SO4':'Na2SO4',
+    'Na2CO3':'Na2CO3','NaHCO3':'NaHCO3','Na2S':'Na2S','KI':'KI','KBr':'KBr','KSCN':'KSCN','Pb(NO3)2':'PbNO3','BaCl2':'BaCl2',
+    'CaCl2':'CaCl2','MgCl2':'MgCl2','K2CrO4':'K2CrO4','K2Cr2O7':'K2Cr2O7','KMnO4':'KMnO4','H2O2':'H2O2','Na2C2O4':'Na2C2O4',
+    'H2O':'water','水':'water','蒸馏水':'water'
+  };
+  const SYM_SET = {}; for(const sym in EL_INFO) SYM_SET[sym] = 1;
+  function canonFormula(str){
+    let out = '', i = 0;
+    while(i < str.length){
+      const ch = str[i];
+      if(/[A-Za-z]/.test(ch)){
+        const two = str.substr(i, 2);
+        if(two.length === 2 && SYM_SET[two]){ out += two; i += 2; continue; }
+        if(str[i+1] && /[A-Za-z]/.test(str[i+1])){
+          const t2 = ch.toUpperCase() + str[i+1].toLowerCase();
+          if(SYM_SET[t2]){ out += t2; i += 2; continue; }
+        }
+        if(SYM_SET[ch]){ out += ch; i++; continue; }
+        const t1 = ch.toUpperCase();
+        if(SYM_SET[t1]){ out += t1; i++; continue; }
+        return null;
+      }
+      out += ch; i++;
+    }
+    return out;
+  }
+  function resolveToken(tok){
+    tok = String(tok).replace(/\s+/g,'').replace(/[↑↓]/g,'').replace(/\((aq|s|l|g)\)/gi,'');
+    if(!tok) return null;
+    if(MANUAL_ALIAS[tok]) return MANUAL_ALIAS[tok];
+    const f = canonFormula(tok);
+    if(!f) return null;
+    if(MANUAL_ALIAS[f]) return MANUAL_ALIAS[f];
+    if(SYM_SET[f]) return ensureElementReagent(f);
+    const me = f.match(/^([A-Z][a-z]?)(\d*)$/);
+    if(me && SYM_SET[me[1]]) return ensureElementReagent(me[1]);
+    if(PAIR_MAP[f]){
+      const id = 'F_' + f;
+      if(!R[id]){
+        const ions = PAIR_MAP[f];
+        let kind = 'salt';
+        if(ions.H) kind = 'strongAcid';
+        if(ions.OH) kind = 'strongBase';
+        const r = { id, name: f, conc:0.1, ions, kind, cat:'custom' };
+        if(Chem.registerReagent) Chem.registerReagent(r);
+        R[id] = r;
+        if(Chem.CATS && Chem.CATS.elements && Chem.CATS.elements.indexOf(id) < 0) Chem.CATS.elements.push(id);
+      }
+      return id;
+    }
+    const id = 'U_' + f;
+    if(!R[id]){
+      const r = { id, name: f, conc:0.1, ions:{}, kind:'unknown', cat:'custom' };
+      if(Chem.registerReagent) Chem.registerReagent(r);
+      R[id] = r;
+      if(Chem.CATS && Chem.CATS.elements && Chem.CATS.elements.indexOf(id) < 0) Chem.CATS.elements.push(id);
+    }
+    return id;
+  }
+  function addManual(){
+    const inp = document.getElementById('manual-in'), hint = document.getElementById('manual-msg');
+    const raw = inp.value.trim();
+    if(!raw){ hint.textContent = '先写点东西，比如 NaCl、Na + Cl2、Na + Cl2 -> NaCl'; return; }
+    const arrowRe = /\s*(->|→|=|⇌)\s*/;
+    const parts = raw.split(arrowRe);
+    const lhs = parts[0], rhs = parts[2] || '';
+    let v = vessels.find(x=>x.id===selectedVessel) || vessels[0];
+    if(!v){ addVessel('tube'); v = vessels[vessels.length-1]; }
+    const toks = lhs.split(/[+＋,，、]/).map(x=>x.trim()).filter(Boolean);
+    const unresolved = []; const resolved = [];
+    for(const t of toks){ const id = resolveToken(t); if(id) resolved.push({t, id}); else unresolved.push(t); }
+    if(!resolved.length){ hint.textContent = '认不出来：' + toks.join('、') + '（试试 NaCl、Ca(OH)2、Fe2(SO4)3 这种写法）'; return; }
+    for(const it of resolved) addReagentTo(v, it.id);
+    if(rhs && v.res){
+      const res = Object.assign({}, v.res);
+      res.obs = (res.obs||[]).slice();
+      res.obs.unshift('手写的方程式：' + lhs + ' → ' + rhs + '（右边产物按你写的记录）');
+      pushLog('手写方程式', res);
+    }
+    hint.textContent = '加入了：' + resolved.map(x=>R[x.id].name).join('、')
+      + (unresolved.length ? '；没认出来：' + unresolved.join('、') : '')
+      + (rhs ? '（左边按系统规则反应，右边仅记录你写的）' : '');
+  }
+
+  initElements();
+  buildPeriodic();
   buildTools();
   buildReagents();
   buildElectro();
@@ -560,4 +797,3 @@
 </script>
 </body>
 </html>
-
