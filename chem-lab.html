@@ -101,7 +101,7 @@
   </section>
 </main>
 
-<script src="chem.js"></script>
+<script src="chem.js?v=4"></script>
 <script>
 (function(){
   'use strict';
@@ -470,18 +470,21 @@
 
   function buildReagents(){
     const box = document.getElementById('reagents');
-    const cats = Chem.CATS || {indicator:[], organic:[]};
-    const ind = cats.indicator || [], org = cats.organic || [];
+    const cats = Chem.CATS || {indicator:[], organic:[], mixture:[]};
+    const ind = cats.indicator || [], org = cats.organic || [], mix = cats.mixture || [];
+    const all = Chem.REAGENTS.map(r=>r.id);
     const groups = [
-      { title:'指示剂', ids:ind, color:'#ffd9b0' },
-      { title:'无机化合物', ids:Chem.REAGENTS.filter(r=>!ind.includes(r.id) && !org.includes(r.id)).map(r=>r.id), color:'#bfe3ff' },
-      { title:'有机化合物', ids:org, color:'#ffd0e0' }
+      { n:'1', title:'无机化合物', ids:all.filter(id=>!ind.includes(id)&&!org.includes(id)&&!mix.includes(id)), color:'#bfe3ff' },
+      { n:'2', title:'有机化合物', ids:org, color:'#ffd0e0' },
+      { n:'3', title:'指示剂', ids:ind, color:'#ffd9b0' },
+      { n:'4', title:'混合物', ids:mix, color:'#c7f0c7' }
     ];
-    groups.forEach(g => {
+    groups.forEach((g, gi) => {
       if(!g.ids || !g.ids.length) return;
       const h = document.createElement('div');
-      h.style.cssText = 'font-size:12px;color:'+g.color+';margin:9px 0 4px;font-weight:600';
-      h.textContent = g.title + '（' + g.ids.length + '）';
+      h.style.cssText = 'display:flex;align-items:center;gap:8px;margin:13px 0 6px;color:'+g.color+';font-size:13px;font-weight:700;'
+        + (gi ? 'border-top:1px solid #2b3647;padding-top:10px;' : '');
+      h.innerHTML = '<span>'+g.n+'. '+g.title+'</span><span style="font-weight:400;font-size:11px;opacity:.6">（'+g.ids.length+' 种）</span>';
       box.appendChild(h);
       const wrap = document.createElement('div'); wrap.className = 'chips';
       g.ids.forEach(id => {
