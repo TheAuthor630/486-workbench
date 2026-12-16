@@ -123,6 +123,7 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
           <button class="tool" onclick="ocrUse()">填入并算</button>
         </div>
         <div id="ocr-msg" class="hint" style="min-height:16px"></div>
+        <div id="ocr-ans" style="min-height:18px;margin-top:6px;white-space:pre-wrap;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.7"></div>
       </div>
 
       <div class="pal">
@@ -801,7 +802,6 @@ function latexToExpr(tex){
     return out;
   }
   let e = conv(t);
-  e = e.replace(/(^|[^a-zA-Z])d([xyzt])(?![a-zA-Z])/gi, '$1');
   e = e.replace(/\{/g,'(').replace(/\}/g,')');
   e = e.replace(/\^\(\^\)\s*/g, '^');
   e = e.replace(/(\d)\s*(?=[a-zA-Z(])/g, '$1*');
@@ -826,20 +826,53 @@ function ocrUse(){
       kind = 'limit'; limv = m[1].trim(); body = m[2];
     }
     if(kind === 'integral'){
-      body = body.replace(/\s*d\s*x\s*$/i, '');
+      body = body.replace(/[\s\\,;!]*(?:\\(?:mathrm|text|mathbf)\s*\{\s*d\s*\}|d)\s*x\s*$/i, '');
     }
     const expr = latexToExpr(body);
     msg.textContent = '转成表达式：' + expr;
+    const ansBox = document.getElementById('ocr-ans');
+    let ans = '';
     if(kind === 'integral'){
-      document.getElementById('ia').value = latexToExpr(lo) || '0';
-      document.getElementById('ib').value = latexToExpr(hi) || '1';
-    }
-    if(kind === 'limit'){
-      document.getElementById('limx').value = (/inf|infty|∞/.test(limv) ? (limv.indexOf('-')>=0?'-inf':'inf') : (latexToExpr(limv)||'0'));
+      const av = latexToExpr(lo) || '0', bv = latexToExpr(hi) || '1';
+      document.getElementById('ia').value = av;
+      document.getElementById('ib').value = bv;
+      try{
+        const ast = parseExpr(expr); const f = x=>evalAst(ast, x);
+        const val = simpson(f, parseFloat(av), parseFloat(bv));
+        ans = '∫ 从 ' + pretty(av) + ' 到 ' + pretty(bv) + '  ' + pretty(expr) + ' dx ≈ ' + fmt(val);
+      }catch(e){ ans = '积分算不了：' + e.message; }
+    } else if(kind === 'limit'){
+      const lv = (/inf|infty|∞/.test(limv) ? (limv.indexOf('-')>=0?'-inf':'inf') : (latexToExpr(limv)||'0'));
+      document.getElementById('limx').value = lv;
+      try{
+        const ast = parseExpr(expr); const f = x=>evalAst(ast, x);
+        const x0 = (lv === 'inf' ? Infinity : (lv === '-inf' ? -Infinity : parseFloat(lv)));
+        const r = limitAt(f, x0);
+        ans = 'lim ' + pretty(expr) + '  (x → ' + (lv) + ')  = ' + r.txt;
+      }catch(e){ ans = '极限算不了：' + e.message; }
+    } else if(kind === 'deriv'){
+      try{
+        const ds = exprToDerivStr(expr);
+        ans = 'f(x) = ' + pretty(expr) + '\nf′(x) = ' + pretty(ds);
+      }catch(e){ ans = '求导算不了：' + e.message; }
+    } else if(!/y/.test(expr)){
+      try{
+        const ast = parseExpr(expr); const f = x=>evalAst(ast, x);
+        const an = analyze(f);
+        const parts = ['f(x) = ' + pretty(expr)];
+        try{ parts.push('f′(x) = ' + pretty(exprToDerivStr(expr))); }catch(e){}
+        if(an.roots.length) parts.push('零点 x ≈ ' + an.roots.slice(0,6).map(fmt).join('、'));
+        if(an.extrema.length) parts.push('极值：' + an.extrema.slice(0,4).map(e => (e.kind==='max'?'极大':'极小') + '(' + fmt(e.x) + ', ' + fmt(e.y) + ')').join('；'));
+        ans = parts.join('\n');
+      }catch(e){}
     }
     if(/y/.test(expr)){
       document.getElementById('pexpr').value = expr;
       runPartial();
+      if(!ans){
+        const pre = document.getElementById('pres');
+        ans = '二元函数 f(x,y) = ' + pretty(expr) + '\n' + (pre ? pre.innerText : '');
+      }
     } else {
       document.getElementById('expr').value = expr;
       addFn();
@@ -847,6 +880,7 @@ function ocrUse(){
       addDerivFn();
       if(kind === 'limit'){ document.getElementById('expr').value = expr; redraw(); }
     }
+    if(ansBox) ansBox.innerText = ans;
   }catch(err){
     msg.textContent = '转换失败：' + err.message;
   }
