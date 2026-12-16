@@ -92,6 +92,23 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
       <ul class="fnlist" id="fnlist"></ul>
       <div class="analysis" id="analysis"></div>
 
+      <div class="card" style="margin-bottom:12px">
+        <h2>偏导数（二元函数）</h2>
+        <div class="row">
+          <input id="pexpr" type="text" placeholder="f(x,y)，比如 x^2*y + sin(y)" autocomplete="off" spellcheck="false">
+          <button class="primary" onclick="runPartial()">算</button>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap">
+          <button class="tool" onclick="setP('x^2*y+sin(y)')">x²y+sin y</button>
+          <button class="tool" onclick="setP('x*y*exp(x^2+y^2)')">xy·e^(x²+y²)</button>
+          <button class="tool" onclick="setP('ln(x^2+y^2)')">ln(x²+y²)</button>
+          <span class="hint" style="margin:0">点 (x₀,y₀)</span>
+          <input id="px0" class="small" type="text" value="1">
+          <input id="py0" class="small" type="text" value="1">
+        </div>
+        <div id="pres" class="analysis"></div>
+      </div>
+
       <div class="pal">
         <div class="lbl">数字 / 运算 / 关系</div>
         <div class="grp" id="pal-basic"></div>
@@ -527,14 +544,15 @@ function simplify(n){
     case 'call': return {t:'call', name:n.name, args:n.args.map(simplify)};
   }
 }
-function derivNode(n){
+function derivNode(n, v){
+  v = v || 'x';
   n = simplify(n);
   switch(n.t){
     case 'num': case 'const': return N(0);
-    case 'var': return N(1);
-    case 'neg': return {t:'neg', a:derivNode(n.a)};
+    case 'var': return N(n.name === v ? 1 : 0);
+    case 'neg': return {t:'neg', a:derivNode(n.a, v)};
     case 'bin': {
-      const a=n.l, b=n.r, da=derivNode(a), db=derivNode(b);
+      const a=n.l, b=n.r, da=derivNode(a, v), db=derivNode(b, v);
       if(n.op==='+') return {t:'bin',op:'+',l:da,r:db};
       if(n.op==='-') return {t:'bin',op:'-',l:da,r:db};
       if(n.op==='*') return {t:'bin',op:'+',l:{t:'bin',op:'*',l:da,r:b},r:{t:'bin',op:'*',l:a,r:db}};
@@ -548,7 +566,7 @@ function derivNode(n){
       }
     }
     case 'call': {
-      const u = n.args[0], du = derivNode(u);
+      const u = n.args[0], du = derivNode(u, v);
       let outer;
       switch(n.name){
         case 'sin': outer = {t:'call',name:'cos',args:[u]}; break;
@@ -623,6 +641,49 @@ function toStr(n){
 function exprToDerivStr(src){
   const ast = parseExpr(src);
   return toStr(simplify(derivNode(ast)));
+}
+
+/* ---------- 偏导数（二元） ---------- */
+function setP(t){ document.getElementById('pexpr').value = t; }
+function runPartial(){
+  const box = document.getElementById('pres');
+  const src = document.getElementById('pexpr').value.trim();
+  if(!src){ box.textContent = ''; return; }
+  try{
+    const ast = parseExpr(src, {allowY:true});
+    const fx = simplify(derivNode(ast,'x'));
+    const fy = simplify(derivNode(ast,'y'));
+    const fxx = simplify(derivNode(fx,'x'));
+    const fxy = simplify(derivNode(fx,'y'));
+    const fyy = simplify(derivNode(fy,'y'));
+    const x0 = parseFloat(document.getElementById('px0').value);
+    const y0 = parseFloat(document.getElementById('py0').value);
+    const env = {x:x0, y:y0};
+    const ev = (n)=> fmtNum(evalAst(n, env));
+    let rows = [
+      ['∂f/∂x', pretty(toStr(fx))],
+      ['∂f/∂y', pretty(toStr(fy))],
+      ['∂²f/∂x²', pretty(toStr(fxx))],
+      ['∂²f/∂x∂y', pretty(toStr(fxy))],
+      ['∂²f/∂y²', pretty(toStr(fyy))]
+    ];
+    let html = rows.map(r=>'<div style="margin:3px 0"><b>'+r[0]+'</b> = '+r[1]+'</div>').join('');
+    if(isFinite(x0)&&isFinite(y0)){
+      const A=evalAst(fxx,env), B=evalAst(fxy,env), C=evalAst(fyy,env);
+      const disc = A*C - B*B;
+      const fx0=evalAst(fx,env), fy0=evalAst(fy,env);
+      html += '<div style="margin-top:6px">在 ('+x0+', '+y0+')：f='+ev(ast)+'，f<sub>x</sub>='+ev(fx)+'，f<sub>y</sub>='+ev(fy)+'，f<sub>xx</sub>='+ev(fxx)+'，f<sub>xy</sub>='+ev(fxy)+'，f<sub>yy</sub>='+ev(fyy)+'</div>';
+      html += '<div>AC−B² = '+fmtNum(disc);
+      if(Math.abs(fx0)<1e-9 && Math.abs(fy0)<1e-9){
+        html += '，是驻点：' + (disc>0 ? (A>0?'极小值':'极大值') : (disc<0?'鞍点':'AC−B²=0，需更高阶判别'));
+      }
+      html += '</div>';
+      html += '<div>全微分：df = '+ev(fx)+' dx + '+ev(fy)+' dy</div>';
+    }
+    box.innerHTML = html;
+  }catch(err){
+    box.innerHTML = '<div style="color:#c0392b">'+err.message+'</div>';
+  }
 }
 
 /* ---------- 状态 ---------- */
