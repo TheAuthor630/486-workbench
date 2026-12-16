@@ -115,7 +115,8 @@ function simulate(items, opts){
   const addEq = t => { if(!seen.has('#'+t)){ seen.add('#'+t); eqs.push(t); } };
 
   // 总体积
-  let V = 0; items.forEach(it => { V += (it.vol || 0)/1000; });
+  let V = 0, hasLiquidVol = false;
+  items.forEach(it => { const rr = R[it.id]; if(rr && (rr.solid || rr.kind === 'metal')) return; const vv = (it.vol || 0); if(vv > 0) hasLiquidVol = true; V += vv/1000; });
   if(V <= 0) V = 0.01;
 
   const moles = {};
@@ -170,7 +171,7 @@ function simulate(items, opts){
   }
 
   /* ---------- 活泼金属 + 水（爆炸/气泡） ---------- */
-  const anyWater = hasWater || get('H2O') > 0 || V > 0.0002;
+  const anyWater = hasWater || hasHotwater || get('H2O') > 0 || hasLiquidVol;
   const cntEl = sym => solids.filter(x => x.id === 'E_' + sym || (R[x.id] && R[x.id].elem === sym)).length;
   if(anyWater && cntEl('Na') > 0){
     const nNa = cntEl('Na');
