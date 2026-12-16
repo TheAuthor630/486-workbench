@@ -113,6 +113,7 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
         <h2>手写 / 拍照识别 <span style="font-weight:400;font-size:12px;color:var(--muted,#8a8172)">先拍照或手写，自动认成公式并算</span></h2>
         <div class="row" style="flex-wrap:wrap;gap:6px">
           <label class="tool" style="cursor:pointer;display:inline-block">📷 拍照/上传<input type="file" id="ocr-file" accept="image/*" capture="environment" style="display:none"></label>
+          <button class="tool" onclick="ocrUndo()">撤回</button>
           <button class="tool" onclick="ocrClear()">清空</button>
           <button class="primary" onclick="ocrRun()">识别并计算</button>
         </div>
@@ -660,12 +661,26 @@ function exprToDerivStr(src){
 }
 
 /* ---------- 手写 / 拍照公式识别 ---------- */
-let _ocrImg = null, _ocrDrawing = false;
+let _ocrImg = null, _ocrDrawing = false, _ocrHist = [];
+function ocrPushHist(){
+  const c = document.getElementById('ocr-canvas');
+  const g = c.getContext('2d');
+  try{ _ocrHist.push(g.getImageData(0,0,c.width,c.height)); if(_ocrHist.length > 60) _ocrHist.shift(); }catch(e){}
+}
+function ocrUndo(){
+  const c = document.getElementById('ocr-canvas');
+  const g = c.getContext('2d');
+  if(!_ocrHist.length){ document.getElementById('ocr-msg').textContent = '没有可以撤回的了。'; return; }
+  const im = _ocrHist.pop();
+  g.putImageData(im, 0, 0);
+  _ocrImg = null;
+  document.getElementById('ocr-msg').textContent = '撤回了一步。';
+}
 function ocrClear(){
   const c = document.getElementById('ocr-canvas');
   const g = c.getContext('2d');
   g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height);
-  _ocrImg = null;
+  _ocrImg = null; _ocrHist = [];
   document.getElementById('ocr-msg').textContent = '';
   document.getElementById('ocr-tex').value = '';
 }
@@ -681,7 +696,7 @@ function ocrInit(){
   const g = c.getContext('2d');
   ocrClear();
   g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111';
-  const down = (e)=>{ e.preventDefault(); _ocrImg=null; _ocrDrawing=true; const p=ocrPos(e); g.beginPath(); g.moveTo(p.x,p.y); };
+  const down = (e)=>{ e.preventDefault(); if(!_ocrDrawing) ocrPushHist(); _ocrImg=null; _ocrDrawing=true; const p=ocrPos(e); g.beginPath(); g.moveTo(p.x,p.y); };
   const move = (e)=>{ if(!_ocrDrawing) return; e.preventDefault(); const p=ocrPos(e); g.lineTo(p.x,p.y); g.stroke(); };
   const up = (e)=>{ _ocrDrawing=false; };
   c.addEventListener('mousedown', down); c.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
