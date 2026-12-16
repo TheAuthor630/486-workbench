@@ -77,6 +77,9 @@
       <label class="row"><input type="checkbox" id="drop"> 滴管（每次 1 mL，否则默认加 5 mL）</label>
       <label class="row">加入体积 <input type="number" id="vol" value="5" min="1" max="50"> mL</label>
       <label class="row">自定义浓度 <input type="number" id="conc" step="0.01" min="0" placeholder="默认"> mol/L</label>
+      <label class="row">固体质量 <input type="number" id="mass" value="1" step="0.01" min="0.01"> g ／形态
+        <select id="solidform"><option value="chunk">块状</option><option value="powder">粉末</option></select>
+      </label>
       <div class="hint">点器材再点瓶口/空白处添加；点试剂再点器皿加入。</div>
       <div class="msg" id="msg"></div>
     </div>
@@ -139,6 +142,8 @@
   const dropEl = document.getElementById('drop');
   const volEl = document.getElementById('vol');
   const concEl = document.getElementById('conc');
+  const massEl = document.getElementById('mass');
+  const formEl = document.getElementById('solidform');
 
   let seq = 1;
   const vessels = [];
@@ -235,7 +240,11 @@
 
   function addReagentTo(v, rid){
     const r = R[rid]; if(!r) return;
-    if(r.solid || r.kind === 'metal'){ v.items.push({ id: rid, vol: 1, conc: 0 }); }
+    if(r.solid || r.kind === 'metal'){
+      const gm = (massEl && massEl.value !== '' && isFinite(Number(massEl.value))) ? Number(massEl.value) : 1;
+      const fm = (formEl && formEl.value) || 'chunk';
+      v.items.push({ id: rid, vol: gm, conc: 0, form: fm });
+    }
     else {
       const cus = (concEl.value !== '' && isFinite(Number(concEl.value))) ? Number(concEl.value) : null;
       v.items.push({ id: rid, vol: Number(volEl.value) || 5, conc: (cus===null ? r.conc : cus) });
@@ -251,7 +260,7 @@
     if(v.pr.gas){
       for(let i=0;i<26;i++) v.bubbles.push({ x: 0.15+Math.random()*0.7, y: 0.9+Math.random()*0.1, r: 1.5+Math.random()*2.2, vy: -0.002-Math.random()*0.003 });
     }
-    const title = VESSEL_DEF[v.type].name + '#' + v.id + ' 加入 ' + r.name + ((r.solid||r.kind==='metal') ? '' : ' ' + (Number(volEl.value)||5) + ' mL');
+    const title = VESSEL_DEF[v.type].name + '#' + v.id + ' 加入 ' + r.name + ((r.solid||r.kind==='metal') ? ' ' + ((massEl&&massEl.value)||1) + ' g（' + ((formEl&&formEl.value==='powder')?'粉末':'块状') + '）' : ' ' + (Number(volEl.value)||5) + ' mL');
     pushLog(title, v.res);
     if(v.pr.ppts.length) v.settling = 1;
     msg.textContent = '';
