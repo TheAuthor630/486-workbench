@@ -140,7 +140,7 @@ function simulate(items, opts){
       if(r.special==='methylorange') hasMO=true;
       continue;
     }
-    if(r.solid){ solids.push({id:r.id, name:r.name, moles:(it.vol||1)/1000*0.05}); continue; }
+    if(r.solid){ solids.push({id:r.id, name:r.name, moles:(it.vol||1)/1000*0.05, powder: it.form === 'powder'}); continue; }
     const c = (it.conc==null||it.conc==='') ? r.conc : Number(it.conc);
     const n = c * (it.vol/1000);
     for(const k in r.ions){ moles[k] = (moles[k]||0) + n*r.ions[k]; }
@@ -174,10 +174,12 @@ function simulate(items, opts){
   const cntEl = sym => solids.filter(x => x.id === 'E_' + sym || (R[x.id] && R[x.id].elem === sym)).length;
   if(anyWater && cntEl('Na') > 0){
     const nNa = cntEl('Na');
-    addObs('“噗——”钠块浮在水面上，熔成一颗银亮的小球，嘶嘶作响、四处游动，水里冒出细密的气泡（H₂↑）。');
+    const nPow = solids.filter(x => x.id === 'E_Na' && x.powder).length;
+    if(nPow > 0) addObs('钠粉撒下去，“刺啦”一声铺满水面，细碎的火星乱窜，气泡密密麻麻地翻腾起来（H₂↑）。');
+    else addObs('“噗——”钠块浮在水面上，熔成一颗银亮的小球，嘶嘶作响、四处游动，水里冒出细密的气泡（H₂↑）。');
     addEq('2Na + 2H₂O = 2NaOH + H₂↑');
     add('Na', 0.02 * nNa); add('OH', 0.02 * nNa);
-    if(nNa >= 2){
+    if(nNa + nPow >= 2){
       addObs('没过几秒——“轰！”放出的热把氢气点着了，火球从杯里猛地蹿起，玻璃当场炸裂，钠块和碱液四处飞溅——**爆炸**！');
       addEq('2H₂ + O₂ --点燃--> 2H₂O');
     }
