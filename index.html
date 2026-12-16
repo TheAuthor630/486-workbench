@@ -109,6 +109,21 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
         <div id="pres" class="analysis"></div>
       </div>
 
+      <div class="card" style="margin-bottom:12px">
+        <h2>手写 / 拍照识别 <span style="font-weight:400;font-size:12px;color:var(--muted,#8a8172)">先拍照或手写，自动认成公式并算</span></h2>
+        <div class="row" style="flex-wrap:wrap;gap:6px">
+          <label class="tool" style="cursor:pointer;display:inline-block">📷 拍照/上传<input type="file" id="ocr-file" accept="image/*" capture="environment" style="display:none"></label>
+          <button class="tool" onclick="ocrClear()">清空</button>
+          <button class="primary" onclick="ocrRun()">识别并计算</button>
+        </div>
+        <canvas id="ocr-canvas" width="640" height="200" style="width:100%;height:auto;background:#fff;border:1px solid #e6dfd0;border-radius:8px;margin-top:6px;touch-action:none"></canvas>
+        <div class="row" style="gap:6px;margin-top:6px">
+          <input id="ocr-tex" type="text" placeholder="识别出的 LaTeX（认错了可以改）" style="flex:1;min-width:0">
+          <button class="tool" onclick="ocrUse()">填入并算</button>
+        </div>
+        <div id="ocr-msg" class="hint" style="min-height:16px"></div>
+      </div>
+
       <div class="pal">
         <div class="lbl">数字 / 运算 / 关系</div>
         <div class="grp" id="pal-basic"></div>
@@ -402,6 +417,7 @@ lim(x→∞) (1 + 1/x)^x = e        lim(x→0) (1+x)^(1/x) = e
 <script src="chem.js"></script>
 <script>
 /* ---------- 切 tab ---------- */
+window.addEventListener('DOMContentLoaded', ()=>{ try{ ocrInit(); }catch(e){} });
 function showTab(t){
   document.getElementById('page-math').style.display = t==='math' ? 'grid' : 'none';
   document.getElementById('page-3d').style.display = t==='3d' ? 'grid' : 'none';
@@ -641,6 +657,199 @@ function toStr(n){
 function exprToDerivStr(src){
   const ast = parseExpr(src);
   return toStr(simplify(derivNode(ast)));
+}
+
+/* ---------- 手写 / 拍照公式识别 ---------- */
+let _ocrImg = null, _ocrDrawing = false;
+function ocrClear(){
+  const c = document.getElementById('ocr-canvas');
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0,0,c.width,c.height);
+  _ocrImg = null;
+  document.getElementById('ocr-msg').textContent = '';
+  document.getElementById('ocr-tex').value = '';
+}
+function ocrPos(e){
+  const c = document.getElementById('ocr-canvas');
+  const r = c.getBoundingClientRect();
+  const x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  return {x: x * c.width / r.width, y: y * c.height / r.height};
+}
+function ocrInit(){
+  const c = document.getElementById('ocr-canvas');
+  const g = c.getContext('2d');
+  ocrClear();
+  g.lineWidth = 4; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111';
+  const down = (e)=>{ e.preventDefault(); _ocrImg=null; _ocrDrawing=true; const p=ocrPos(e); g.beginPath(); g.moveTo(p.x,p.y); };
+  const move = (e)=>{ if(!_ocrDrawing) return; e.preventDefault(); const p=ocrPos(e); g.lineTo(p.x,p.y); g.stroke(); };
+  const up = (e)=>{ _ocrDrawing=false; };
+  c.addEventListener('mousedown', down); c.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+  c.addEventListener('touchstart', down, {passive:false}); c.addEventListener('touchmove', move, {passive:false}); c.addEventListener('touchend', up);
+  document.getElementById('ocr-file').addEventListener('change', (e)=>{
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      const im = new Image();
+      im.onload = ()=>{
+        _ocrImg = rd.result;
+        const c2 = document.getElementById('ocr-canvas');
+        const g2 = c2.getContext('2d');
+        g2.fillStyle='#fff'; g2.fillRect(0,0,c2.width,c2.height);
+        const s = Math.min(c2.width/im.width, c2.height/im.height);
+        g2.drawImage(im, (c2.width-im.width*s)/2, (c2.height-im.height*s)/2, im.width*s, im.height*s);
+        document.getElementById('ocr-msg').textContent = '已载入图片，点"识别并计算"。';
+      };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+}
+function readTexGroup(s, i){
+  while(s[i]===' ') i++;
+  if(s[i]==='{'){ let d=0, j=i; for(;j<s.length;j++){ if(s[j]==='{') d++; else if(s[j]==='}'){ d--; if(d===0) break; } } if(d!==0) return null; return {txt:s.slice(i+1,j), end:j+1}; }
+  if(i>=s.length) return null;
+  return {txt:s[i], end:i+1};
+}
+function nextToken(s, i){
+  while(s[i]===' ') i++;
+  if(i>=s.length) return '';
+  if(s[i]==='-'){ const r=nextToken(s,i+1); return '-'+r; }
+  let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++;
+  if(j>i) return s.slice(i,j);
+  if(/[a-zA-Z]/.test(s[i])) return s[i++];
+  return '';
+}
+function latexToExpr(tex){
+  let t = String(tex).trim();
+  t = t.replace(/\\left|\\right/g,'').replace(/\\(,|;|:|!|quad|qquad)/g,' ').replace(/\\displaystyle/g,' ');
+  function conv(s){
+    let out='', i=0;
+    while(i < s.length){
+      const rest = s.slice(i);
+      let m;
+      if((m = rest.match(/^\\d?frac\b/))){
+        let k = i + m[0].length;
+        const g1 = readTexGroup(s, k); if(!g1) return out + s.slice(i);
+        const g2 = readTexGroup(s, g1.end); if(!g2) return out + s.slice(i);
+        out += '((' + conv(g1.txt) + ')/(' + conv(g2.txt) + '))';
+        i = g2.end; continue;
+      }
+      if((m = rest.match(/^\\sqrt\b/))){
+        let k = i + m[0].length;
+        const g = readTexGroup(s, k); if(!g) return out + s.slice(i);
+        let n = 2;
+        const opt = s.slice(k).match(/^\s*\[(.*?)\]/);
+        if(opt){ n = parseFloat(opt[1]); k = k + opt[0].length; }
+        out += '((' + conv(g.txt) + ')^(1/' + n + '))';
+        i = g.end; continue;
+      }
+      if((m = rest.match(/^\\(mathrm|mathbf|text|operatorname|mathit)\s*\{/))){
+        const open = i + m[0].length - 1;
+        const g = readTexGroup(s, open); if(!g) return out + s.slice(i);
+        out += conv(g.txt); i = g.end; continue;
+      }
+      if(rest[0] === '^'){
+        const g = readTexGroup(s, i+1);
+        if(g){ out += '^(' + conv(g.txt) + ')'; i = g.end; continue; }
+      }
+      if(rest[0] === '_'){
+        const g = readTexGroup(s, i+1);
+        if(g){ i = g.end; continue; }
+      }
+      if((m = rest.match(/^\\[a-zA-Z]+/))){
+        const cmd = m[0];
+        if(cmd === '\\pi'){ out += 'pi'; i += cmd.length; continue; }
+        if(cmd === '\\infty'){ out += 'inf'; i += cmd.length; continue; }
+        if(cmd === '\\cdot' || cmd === '\\times'){ out += '*'; i += cmd.length; continue; }
+        if(cmd === '\\div'){ out += '/'; i += cmd.length; continue; }
+        if(cmd === '\\wedge'){ out += '^'; i += cmd.length; continue; }
+        if(/^\\(sin|cos|tan|cot|sec|csc|ln|log|lg|exp|arcsin|arccos|arctan|sinh|cosh|tanh|max|min|abs)$/.test(cmd)){
+          const nm = cmd.slice(1);
+          let j = i + cmd.length;
+          while(s[j]===' ') j++;
+          if(s[j]==='('){ out += nm; i = j; continue; }
+          const g = readTexGroup(s, j);
+          if(!g){ out += nm; i = j; continue; }
+          let arg = g.txt, end = g.end;
+          while(s[end]===' ' && s[end+1]==='^'){ end++; }
+          if(s[end]==='^'){ const g2 = readTexGroup(s, end+1); if(g2){ arg = arg + '^' + g2.txt; end = g2.end; } }
+          out += nm + '(' + conv(arg) + ')';
+          i = end; continue;
+        }
+        i += cmd.length; continue;
+      }
+      if(/\s/.test(rest[0])){ i++; continue; }
+      out += rest[0]; i++;
+    }
+    return out;
+  }
+  let e = conv(t);
+  e = e.replace(/\{/g,'(').replace(/\}/g,')');
+  e = e.replace(/\^\(\^\)\s*/g, '^');
+  e = e.replace(/(\d)\s*(?=[a-zA-Z(])/g, '$1*');
+  return e.trim().replace(/\s+/g,'');
+}
+function ocrUse(){
+  const tex = document.getElementById('ocr-tex').value.trim();
+  const msg = document.getElementById('ocr-msg');
+  if(!tex){ msg.textContent = '先识别或填 LaTeX。'; return; }
+  try{
+    // 特殊写法：求导、定积分、极限
+    let body = tex;
+    let kind = 'func', lo = null, hi = null, limv = null;
+    let m;
+    if((m = body.match(/^\s*\\frac\s*\{?\s*d\s*\}?\s*\{?\s*d\s*x\s*\}?\s*(.+)$/))){
+      kind = 'deriv'; body = m[1];
+    } else if((m = body.match(/^\s*d\s*\/\s*dx\s*(.+)$/))){
+      kind = 'deriv'; body = m[1];
+    } else if((m = body.match(/^\s*\\int\s*(?:_\s*\{([^}]*)\})?\s*(?:\^\s*\{([^}]*)\})?\s*(.+)$/))){
+      kind = 'integral'; lo = m[1] || '0'; hi = m[2] || '1'; body = m[3];
+    } else if((m = body.match(/^\s*\\lim\s*_\s*\{\s*x\s*\\to\s*([^}]*)\}\s*(.+)$/))){
+      kind = 'limit'; limv = m[1].trim(); body = m[2];
+    }
+    if(kind === 'integral'){
+      body = body.replace(/\s*d\s*x\s*$/i, '');
+    }
+    const expr = latexToExpr(body);
+    msg.textContent = '转成表达式：' + expr;
+    if(kind === 'integral'){
+      document.getElementById('ia').value = latexToExpr(lo) || '0';
+      document.getElementById('ib').value = latexToExpr(hi) || '1';
+    }
+    if(kind === 'limit'){
+      document.getElementById('limx').value = (/inf|infty|∞/.test(limv) ? (limv.indexOf('-')>=0?'-inf':'inf') : (latexToExpr(limv)||'0'));
+    }
+    if(/y/.test(expr)){
+      document.getElementById('pexpr').value = expr;
+      runPartial();
+    } else {
+      document.getElementById('expr').value = expr;
+      addFn();
+      document.getElementById('expr').value = expr;
+      addDerivFn();
+      if(kind === 'limit'){ document.getElementById('expr').value = expr; redraw(); }
+    }
+  }catch(err){
+    msg.textContent = '转换失败：' + err.message;
+  }
+}
+function ocrRun(){
+  const msg = document.getElementById('ocr-msg');
+  const c = document.getElementById('ocr-canvas');
+  let img = _ocrImg;
+  if(!img){ img = c.toDataURL('image/png'); }
+  msg.textContent = '识别中…（首次加载模型要几秒）';
+  fetch('/api/ocr-disabled', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({image: img})})
+    .then(r => r.json())
+    .then(j => {
+      if(!j.ok){ msg.textContent = '识别失败：' + (j.error || '未知'); return; }
+      document.getElementById('ocr-tex').value = j.latex || '';
+      msg.textContent = '识别结果已填入（可改），点"填入并算"或直接看下面。';
+      try { ocrUse(); } catch(e){ }
+    })
+    .catch(err => { msg.textContent = '线上版没有识别服务，请用本地页面 http://127.0.0.1:34830/workbench 。'; });
 }
 
 /* ---------- 偏导数（二元） ---------- */
