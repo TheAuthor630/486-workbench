@@ -518,6 +518,83 @@ const ELECTRODES = [
   { id:'F2',  name:'F₂/F⁻', E:2.87, n:2 }
 ];
 
+/* ---------- 试剂分类 ---------- */
+const CATS = {
+  indicator: ['litmus','phenol','MO'],
+  organic: ['HAc','CCl4','benzene','ethanol','oil','soap','gelatin']
+};
+
+/* ---------- 电化学：原电池 / 电解池 ---------- */
+function electrodeNernst(id, conc){
+  const e = ELECTRODES.find(x=>x.id===id); if(!e) return null;
+  const c = (conc===null||conc===undefined||conc===''||isNaN(Number(conc))) ? 1 : Number(conc);
+  return { e, c, E: e.E + (0.0592/e.n) * Math.log10(Math.max(c, 1e-12)) };
+}
+function galvanic(anodeId, cathodeId, cAn, cCat){
+  const a = electrodeNernst(anodeId, cAn), c = electrodeNernst(cathodeId, cCat);
+  if(!a || !c) return null;
+  const E0 = c.e.E - a.e.E;
+  const E = c.E - a.E;
+  const n = Math.max(a.e.n, c.e.n);
+  const dG = -n * 96485 * E / 1000;
+  const obs = [], eqs = [];
+  obs.push('原电池：负极（阳极）发生氧化（' + a.e.name + '）；正极（阴极）发生还原（' + c.e.name + '）。');
+  obs.push('电池符号：(-) ' + a.e.name + ' ｜电解质｜ ' + c.e.name + ' (+)');
+  obs.push('标准电动势 E° = ' + E0.toFixed(3) + ' V；能斯特修正后 E = ' + E.toFixed(3) + ' V；ΔrGm = ' + dG.toFixed(2) + ' kJ/mol。');
+  if(E > 0) obs.push('E > 0，所选方向可自发进行，电子由负极经外电路流向正极。');
+  else obs.push('E ≤ 0，按这个方向不自发；把正负极对调才是自发的。');
+  eqs.push('正极：' + c.e.name + '（还原）');
+  eqs.push('负极：' + a.e.name + '（氧化）');
+  eqs.push('E° = φ°(正) - φ°(负) = ' + c.e.E.toFixed(3) + ' - (' + a.e.E.toFixed(3) + ') = ' + E0.toFixed(3) + ' V');
+  return { E, E0, dG, obs, eqs, n };
+}
+function electrolysis(electrolyteId, anodeMaterial, cathodeMaterial, conc){
+  const r = R[electrolyteId]; if(!r || !r.ions) return null;
+  const c = (conc===null||conc===undefined||conc===''||isNaN(Number(conc))) ? r.conc : Number(conc);
+  const ions = {};
+  for(const k in r.ions) ions[k] = r.ions[k] * c;
+  const obs = [], eqs = [];
+  const active = { Cu:'Cu2', Zn:'Zn2', Fe:'Fe2', Ag:'Ag' };
+  obs.push('电解池：电解 ' + r.name + '（c = ' + c + ' mol/L），阳极材料 ' + anodeMaterial + '、阴极材料 ' + cathodeMaterial + '。外接电源提供电流。');
+  // 阳极
+  if(active[anodeMaterial]){
+    obs.push('阳极：' + anodeMaterial + ' 是活性电极，优先溶解（' + anodeMaterial + ' 失电子）。');
+    eqs.push(anodeMaterial + ' - 2e⁻ = ' + active[anodeMaterial]);
+  } else if(ions.Cl > 0){
+    obs.push('阳极（惰性电极）：Cl⁻ 失电子，产生黄绿色刺激性气体 Cl₂（湿润的淀粉-KI 试纸变蓝）。');
+    eqs.push('2Cl⁻ - 2e⁻ = Cl₂↑');
+  } else if(ions.I > 0){
+    obs.push('阳极（惰性电极）：I⁻ 失电子生成 I₂（溶液呈棕黄色）。');
+    eqs.push('2I⁻ - 2e⁻ = I₂');
+  } else if(ions.Br > 0){
+    obs.push('阳极（惰性电极）：Br⁻ 失电子生成 Br₂（橙红色）。');
+    eqs.push('2Br⁻ - 2e⁻ = Br₂');
+  } else {
+    obs.push('阳极（惰性电极）：水/OH⁻ 失电子，产生无色无味气体 O₂（带火星木条复燃）。');
+    eqs.push('4OH⁻ - 4e⁻ = O₂↑ + 2H₂O');
+  }
+  // 阴极
+  const order = [['Ag','Ag⁺','Ag'],['Cu2','Cu²⁺','Cu'],['Fe3','Fe³⁺','Fe'],['Fe2','Fe²⁺','Fe'],['Zn2','Zn²⁺','Zn'],['Ni2','Ni²⁺','Ni'],['Co2','Co²⁺','Co']];
+  let done = false;
+  for(const [ion, label, metal] of order){
+    if(!done && ions[ion] > 0){
+      obs.push('阴极：' + label + ' 得电子析出 ' + metal + '。');
+      eqs.push(label + ' + ne⁻ = ' + metal);
+      done = true;
+    }
+  }
+  if(!done){
+    if(ions.H > 0){
+      obs.push('阴极：H⁺ 得电子，产生无色气体 H₂。');
+      eqs.push('2H⁺ + 2e⁻ = H₂↑');
+    } else {
+      obs.push('阴极：水得电子，产生无色气体 H₂，同时生成 OH⁻（滴入酚酞变红）。');
+      eqs.push('2H₂O + 2e⁻ = H₂↑ + 2OH⁻');
+    }
+  }
+  return { obs, eqs, color:'无色', pH:null, kind:'电化学' };
+}
+
 function cell(cathodeId, anodeId, n, opts){
   opts = opts || {};
   const c = ELECTRODES.find(e=>e.id===cathodeId), a = ELECTRODES.find(e=>e.id===anodeId);
@@ -532,5 +609,5 @@ function cell(cathodeId, anodeId, n, opts){
   return { E0, E, dG, logK, cathode:c, anode:a, n };
 }
 
-global.Chem = { REAGENTS, simulate, ELECTRODES, cell, PRECIPS, ION_DISPLAY };
+global.Chem = { REAGENTS, simulate, ELECTRODES, cell, PRECIPS, ION_DISPLAY, CATS, galvanic, electrolysis };
 })(typeof window !== 'undefined' ? window : globalThis);
