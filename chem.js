@@ -53,6 +53,7 @@ const REAGENTS = [
   ,{ id:'K4FeCN6', name:'亚铁氰化钾 K₄[Fe(CN)₆]', conc:0.05, ions:{FeCN6_4:1,K:4} }
 ];
 const R = {}; REAGENTS.forEach(r=>R[r.id]=r);
+  function registerReagent(r){ if(!r||!r.id) return; R[r.id]=r; if(!REAGENTS.some(x=>x.id===r.id)) REAGENTS.push(r); if(r.cat && global.Chem && global.Chem.CATS){ /* filled later */ } }
 
 const PRECIPS = [
   // cat, an, m(个阳离子数), n(个阴离子数), 名称, 颜色, Ksp
@@ -610,5 +611,5 @@ function cell(cathodeId, anodeId, n, opts){
   return { E0, E, dG, logK, cathode:c, anode:a, n };
 }
 
-global.Chem = { REAGENTS, simulate, ELECTRODES, cell, PRECIPS, ION_DISPLAY, CATS, galvanic, electrolysis };
+global.Chem = { REAGENTS, R, registerReagent, simulate, ELECTRODES, cell, PRECIPS, ION_DISPLAY, CATS, galvanic, electrolysis };
 })(typeof window !== 'undefined' ? window : globalThis);
