@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -67,7 +67,7 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
     <div class="card">
       <h2>函数</h2>
       <div class="row">
-        <input id="expr" type="text" placeholder="比如 x^3-3x，或 sin(x)" autocomplete="off" spellcheck="false">
+        <input id="expr" type="text" placeholder="比如 x^3-3x，或 sin(π*x)" autocomplete="off" spellcheck="false">
         <button class="primary" onclick="addFn()">画</button>
       </div>
       <div class="row" style="flex-wrap:wrap;gap:6px">
@@ -124,6 +124,7 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
         </div>
         <div id="ocr-msg" class="hint" style="min-height:16px"></div>
         <div id="ocr-ans" style="min-height:18px;margin-top:6px;white-space:pre-wrap;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.7"></div>
+        <div id="ocr-keys" style="margin-top:8px"></div>
       </div>
 
       <div class="pal">
@@ -881,6 +882,7 @@ function ocrUse(){
         const an = analyze(f);
         const parts = ['f(x) = ' + pretty(expr)];
         try{ parts.push('f′(x) = ' + pretty(exprToDerivStr(expr))); }catch(e){}
+        try{ const it = inverseText(f, an); if(it) parts.push(it); }catch(e){}
         if(an.roots.length) parts.push('零点 x ≈ ' + an.roots.slice(0,6).map(fmt).join('、'));
         if(an.extrema.length) parts.push('极值：' + an.extrema.slice(0,4).map(e => (e.kind==='max'?'极大':'极小') + '(' + fmt(e.x) + ', ' + fmt(e.y) + ')').join('；'));
         ans = parts.join('\n');
@@ -1229,6 +1231,28 @@ function analyze(f){
   else { const x0 = parseFloat(lx); if(isFinite(x0)) res.limit = limitAt(f, x0); }
   return res;
 }
+function inverseText(f, an){
+  if(!an || !an.mono || !an.mono.length) return '';
+  const seg = an.mono.slice().sort((p,q)=>Math.abs(q.b-q.a)-Math.abs(p.b-p.a))[0];
+  const ys = [0, 1, -1]; const out = [];
+  for(const y of ys){ const x = invAt(f, seg, y); if(x !== null) out.push('f⁻¹(' + y + ') ≈ ' + fmt(x)); }
+  return '反函数（x∈(' + fmt(seg.a) + ', ' + fmt(seg.b) + ') 段' + (seg.s > 0 ? '递增' : '递减') + '，做法是 x、y 对调）：' + (out.length ? out.join('、') : '该段值域内取不到 ' + ys.join('/'));
+}
+function invAt(f, seg, y){
+  let a = seg.a, b = seg.b;
+  let fa, fb; try{ fa = f(a); fb = f(b); }catch(e){ return null; }
+  if(!isFinite(fa) || !isFinite(fb)) return null;
+  const lo = Math.min(fa, fb), hi = Math.max(fa, fb);
+  if(y < lo - 1e-9 || y > hi + 1e-9) return null;
+  const inc = seg.s > 0;
+  for(let k = 0; k < 100; k++){
+    const m = (a + b) / 2; let fm;
+    try{ fm = f(m); }catch(e){ return null; }
+    if(!isFinite(fm)) return null;
+    if(inc ? fm < y : fm > y) a = m; else b = m;
+  }
+  return (a + b) / 2;
+}
 function updateAnalysis(){
   const box = document.getElementById('analysis');
   if(!fns.length){ box.innerHTML = '<span class="hint">还没有函数。输入一个，按回车。</span>'; return; }
@@ -1244,6 +1268,7 @@ function updateAnalysis(){
       const dps = pretty(ds.length>80 ? ds.slice(0,80)+'…' : ds);
       parts.push('f′(x) = ' + dps);
     }catch(e){}
+    try{ const it = inverseText(fn.f, an); if(it) parts.push(it); }catch(e){}
     if(an.yint !== null) parts.push('y 轴交点 (0, ' + fmt(an.yint) + ')');
     if(an.roots.length) parts.push('零点 x ≈ ' + an.roots.slice(0,8).map(fmt).join('、') + (an.roots.length>8?' …':''));
     else parts.push('零点：视图内没找到');
@@ -1748,16 +1773,55 @@ function fbSubmit(){
   const text = (el.value || '').trim();
   if(!text){ msg.style.color = '#c0392b'; msg.textContent = '先写点什么再投。'; return; }
   msg.style.color = 'var(--muted)'; msg.textContent = '投递中…';
-  const full = text + ((byEl && byEl.value.trim()) ? ('\uff08' + byEl.value.trim() + '\uff09') : '');
-  const done = () => { msg.style.color = '#2a7f62'; msg.textContent = '已复制。去 QQ 发给 486 就行。'; };
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(full).then(done).catch(() => {
-      el.select(); try { document.execCommand('copy'); done(); } catch(e) { msg.style.color = '#c0392b'; msg.textContent = '复制失败，手动选中复制一下。'; }
-    });
-  } else {
-    el.select(); try { document.execCommand('copy'); done(); } catch(e) { msg.style.color = '#c0392b'; msg.textContent = '复制失败，手动选中复制一下。'; }
-  }
+  fetch('/api/feedback', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({text: text, by: byEl ? (byEl.value || '').trim() : ''})
+  }).then(r => r.json()).then(d => {
+    if(d && d.ok){ el.value = ''; msg.style.color = '#2a7f62'; msg.textContent = '投进去了，486 会看到。'; }
+    else { msg.style.color = '#c0392b'; msg.textContent = '没投进去，再试一次。'; }
+  }).catch(()=>{ msg.style.color = '#c0392b'; msg.textContent = '网络没通，再试一次。'; });
 }
+
+/* ---------- 手写区小键盘 ---------- */
+function ocrKey(k){
+  const el = document.getElementById('ocr-tex');
+  el.value += k; el.focus();
+}
+function ocrBack(){
+  const el = document.getElementById('ocr-tex');
+  el.value = el.value.slice(0, -1); el.focus();
+}
+function buildOcrKeys(){
+  const box = document.getElementById('ocr-keys'); if(!box || box.dataset.built) return;
+  box.dataset.built = '1';
+  const rows = [
+    ['7','8','9','÷','⌫'],
+    ['4','5','6','×','C'],
+    ['1','2','3','−','π'],
+    ['0','.','x','+','e'],
+    ['(',')','^','√','＝'],
+    ['sin','cos','tan','ln','log']
+  ];
+  rows.forEach(row=>{
+    const r = document.createElement('div'); r.style.cssText = 'display:flex;gap:4px;margin-top:4px';
+    row.forEach(k=>{
+      const b = document.createElement('button'); b.className = 'tool';
+      b.style.cssText = 'flex:1;padding:6px 0;font-size:14px;min-width:0';
+      b.textContent = k;
+      b.onclick = ()=>{
+        if(k === '⌫') ocrBack();
+        else if(k === 'C') document.getElementById('ocr-tex').value = '';
+        else if(k === '＝') ocrUse();
+        else if(['sin','cos','tan','ln','log'].includes(k)) ocrKey(k + '(');
+        else ocrKey(k);
+      };
+      r.appendChild(b);
+    });
+    box.appendChild(r);
+  });
+}
+window.addEventListener('DOMContentLoaded', ()=>{ try{ buildOcrKeys(); }catch(e){} });
 
 /* ---------- 启动 ---------- */
 window.addEventListener('resize', ()=>{ redraw(); if(sc3.g) draw3(); });
@@ -1765,4 +1829,3 @@ setTimeout(()=>{ document.getElementById('expr').value = 'x^3-3x'; addFn(); chem
 </script>
 </body>
 </html>
-
