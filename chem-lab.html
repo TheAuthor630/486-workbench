@@ -59,7 +59,27 @@
     </div>
     <div class="card" style="margin-top:12px">
       <h2>试剂架</h2>
-      <div class="chips" id="reagents"></div>
+      <div id="reagents"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>电化学电池</h2>
+      <label class="row">类型
+        <select id="emode">
+          <option value="galvanic">原电池（自发）</option>
+          <option value="electrolysis">电解池（外接电源）</option>
+        </select>
+      </label>
+      <div id="e-galvanic">
+        <label class="row">正极 <select id="e-cath"></select></label>
+        <label class="row">负极 <select id="e-anode"></select></label>
+        <label class="row">c(正) <input type="number" id="e-ccat" value="1" step="0.1" style="width:50px"> c(负) <input type="number" id="e-can" value="1" step="0.1" style="width:50px"></label>
+      </div>
+      <div id="e-electro" style="display:none">
+        <label class="row">电解液 <select id="e-sol"></select></label>
+        <label class="row">阳极 <select id="e-mat-a"></select> 阴极 <select id="e-mat-c"></select></label>
+        <label class="row">浓度 <input type="number" id="e-conc" step="0.01" placeholder="默认" style="width:60px"> mol/L</label>
+      </div>
+      <button class="chip" id="e-run" style="margin-top:6px">⚡ 运行电池</button>
     </div>
   </section>
 
@@ -450,21 +470,85 @@
 
   function buildReagents(){
     const box = document.getElementById('reagents');
-    Chem.REAGENTS.forEach(r => {
-      const b = document.createElement('button');
-      b.className = 'chip'; b.textContent = r.name;
-      b.onclick = ()=>{
-        selectedReagent = r.id;
-        [...box.children].forEach(c=>c.classList.remove('on'));
-        b.classList.add('on');
-        msg.textContent = '已选：' + r.name + ' → 点要加入的器皿。';
-      };
-      box.appendChild(b);
+    const cats = Chem.CATS || {indicator:[], organic:[]};
+    const ind = cats.indicator || [], org = cats.organic || [];
+    const groups = [
+      { title:'指示剂', ids:ind, color:'#ffd9b0' },
+      { title:'无机化合物', ids:Chem.REAGENTS.filter(r=>!ind.includes(r.id) && !org.includes(r.id)).map(r=>r.id), color:'#bfe3ff' },
+      { title:'有机化合物', ids:org, color:'#ffd0e0' }
+    ];
+    groups.forEach(g => {
+      if(!g.ids || !g.ids.length) return;
+      const h = document.createElement('div');
+      h.style.cssText = 'font-size:12px;color:'+g.color+';margin:9px 0 4px;font-weight:600';
+      h.textContent = g.title + '（' + g.ids.length + '）';
+      box.appendChild(h);
+      const wrap = document.createElement('div'); wrap.className = 'chips';
+      g.ids.forEach(id => {
+        const r = R[id]; if(!r) return;
+        const b = document.createElement('button');
+        b.className = 'chip'; b.textContent = r.name;
+        b.onclick = ()=>{
+          selectedReagent = r.id;
+          box.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+          b.classList.add('on');
+          msg.textContent = '已选：' + r.name + ' → 点要加入的器皿。';
+        };
+        wrap.appendChild(b);
+      });
+      box.appendChild(wrap);
     });
+  }
+
+  function buildElectro(){
+    const cathSel = document.getElementById('e-cath'), anSel = document.getElementById('e-anode');
+    if(!cathSel) return;
+    Chem.ELECTRODES.forEach(e => {
+      const t = e.name + '  (E°=' + e.E.toFixed(2) + 'V)';
+      const o1 = document.createElement('option'); o1.value = e.id; o1.textContent = t; cathSel.appendChild(o1);
+      const o2 = document.createElement('option'); o2.value = e.id; o2.textContent = t; anSel.appendChild(o2);
+    });
+    cathSel.value = 'Cu'; anSel.value = 'Zn';
+    const solSel = document.getElementById('e-sol');
+    Chem.REAGENTS.filter(r => r.ions && Object.keys(r.ions).length && !r.special).forEach(r => {
+      const o = document.createElement('option'); o.value = r.id; o.textContent = r.name; solSel.appendChild(o);
+    });
+    solSel.value = 'CuSO4';
+    ['e-mat-a','e-mat-c'].forEach(id => {
+      const s2 = document.getElementById(id);
+      [['C','石墨 C（惰性）'],['Pt','铂 Pt（惰性）'],['Cu','铜 Cu'],['Zn','锌 Zn'],['Fe','铁 Fe'],['Ag','银 Ag']].forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; s2.appendChild(o); });
+    });
+    document.getElementById('e-mat-a').value = 'C';
+    document.getElementById('e-mat-c').value = 'Cu';
+    document.getElementById('emode').onchange = function(){
+      const g = this.value === 'galvanic';
+      document.getElementById('e-galvanic').style.display = g ? '' : 'none';
+      document.getElementById('e-electro').style.display = g ? 'none' : '';
+    };
+    document.getElementById('e-run').onclick = runElectro;
+  }
+  function runElectro(){
+    const mode = document.getElementById('emode').value;
+    let res, title;
+    if(mode === 'galvanic'){
+      const a = document.getElementById('e-anode').value, c = document.getElementById('e-cath').value;
+      const ca = Number(document.getElementById('e-can').value), cc = Number(document.getElementById('e-ccat').value);
+      res = Chem.galvanic(a, c, ca, cc);
+      title = '原电池：负极 ' + ((Chem.ELECTRODES.find(x=>x.id===a)||{}).name||a) + ' / 正极 ' + ((Chem.ELECTRODES.find(x=>x.id===c)||{}).name||c);
+    } else {
+      const sol = document.getElementById('e-sol').value;
+      const ma = document.getElementById('e-mat-a').value, mc = document.getElementById('e-mat-c').value;
+      const conc = document.getElementById('e-conc').value;
+      res = Chem.electrolysis(sol, ma, mc, conc);
+      const rr = Chem.REAGENTS.find(x=>x.id===sol)||{};
+      title = '电解池：' + (rr.name||sol);
+    }
+    if(res) pushLog(title, res);
   }
 
   buildTools();
   buildReagents();
+  buildElectro();
   requestAnimationFrame(tick);
 
   // 初始给一支试管和一个烧杯，便于直接玩
