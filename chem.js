@@ -521,7 +521,8 @@ const ELECTRODES = [
 /* ---------- 试剂分类 ---------- */
 const CATS = {
   indicator: ['litmus','phenol','MO'],
-  organic: ['HAc','CCl4','benzene','ethanol','oil','soap','gelatin']
+  organic: ['HAc','CCl4','benzene','ethanol'],
+  mixture: ['NH3','oil','soap','gelatin','soil','hotwater']
 };
 
 /* ---------- 电化学：原电池 / 电解池 ---------- */
