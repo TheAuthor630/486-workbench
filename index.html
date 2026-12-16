@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>486 工作台 · 高数</title>
+<style>
+:root{--bg:#f7f5ef;--card:#fffdf7;--line:#e6dfd0;--ink:#2f2a24;--muted:#8a8172;--accent:#d9542b;--accent2:#2a7f62}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:12px;color:var(--muted)}
+.tabs{margin-left:auto;display:flex;gap:6px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:370px 1fr;gap:14px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card h2{font-size:14px;margin:0 0 10px;color:var(--accent);font-weight:600}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+input[type=text]{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:15px;font-family:"Cambria Math","Times New Roman",monospace;background:#fff;color:var(--ink)}
+input[type=text]:focus{outline:2px solid #f0b8a4;border-color:var(--accent)}
+input.small{flex:none;width:72px}
+button.tool{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+button.tool:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer}
+button.primary:hover{filter:brightness(.94)}
+.pal{border-top:1px dashed var(--line);padding-top:8px;margin-top:8px}
+.pal .grp{margin-bottom:6px}
+.pal .lbl{font-size:11px;color:var(--muted);margin:6px 0 2px}
+.pal button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 7px;margin:2px 2px;font-size:14px;cursor:pointer;font-family:"Cambria Math","Times New Roman",serif;color:var(--ink)}
+.pal button:hover{border-color:var(--accent);color:var(--accent);background:#fff7f3}
+.fnlist{list-style:none;padding:0;margin:0;font-size:13px}
+.fnlist li{display:flex;align-items:center;gap:8px;padding:7px 6px;border-bottom:1px dashed var(--line)}
+.fnlist .expr{flex:1;font-family:"Cambria Math","Times New Roman",monospace;font-size:15px;word-break:break-all}
+.fnlist .swatch{width:12px;height:12px;border-radius:3px;flex:none}
+.fnlist .del{border:none;background:none;color:var(--muted);cursor:pointer;font-size:15px}
+.fnlist .del:hover{color:var(--accent)}
+.analysis{margin-top:10px;font-size:13px;line-height:1.75;color:#4a4338}
+.analysis b{color:var(--accent2)}
+.canvasbox{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{display:block;width:100%;height:480px;cursor:crosshair;touch-action:none}
+.readout{position:absolute;left:10px;bottom:10px;font-size:12px;color:var(--muted);background:rgba(255,253,247,.85);padding:2px 8px;border-radius:6px;font-family:monospace}
+.hint{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+.err{color:#c0392b;font-size:13px;margin-top:6px}
+.badge{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);margin-left:6px}
+.toggle{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap}
+details{margin-top:10px;font-size:13px;color:#4a4338}
+details summary{cursor:pointer;color:var(--accent);font-size:13px}
+details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:pre-wrap;font-size:13px;line-height:1.8;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
+.chem p,.chem li{font-size:14px;line-height:1.8;color:#4a4338}
+</style>
+</head>
+<body>
+<header>
+  <h1>486 工作台</h1><span class="sub">高数 · 符号输入 / 平面与立体图像 / 分析</span>
+  <div class="tabs">
+    <button id="tab-math" class="on" onclick="showTab('math')">高数</button>
+    <button id="tab-3d" onclick="showTab('3d')">三维</button>
+    <button id="tab-chem" onclick="showTab('chem')">无机化学</button>
+  </div>
+</header>
+
+<div class="wrap" id="page-math">
+  <div>
+    <div class="card">
+      <h2>函数</h2>
+      <div class="row">
+        <input id="expr" type="text" placeholder="比如 x^3-3x，或 sin(x)" autocomplete="off" spellcheck="false">
+        <button class="primary" onclick="addFn()">画</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button class="tool" onclick="setExpr('x^3-3x')">x³-3x</button>
+        <button class="tool" onclick="setExpr('sin(x)')">sin x</button>
+        <button class="tool" onclick="setExpr('e^x')">eˣ</button>
+        <button class="tool" onclick="setExpr('ln(x)')">ln x</button>
+        <button class="tool" onclick="setExpr('1/x')">1/x</button>
+        <button class="tool" onclick="setExpr('sqrt(x)')">√x</button>
+        <button class="tool" onclick="setExpr('x*sin(1/x)')">x·sin(1/x)</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button class="tool" onclick="addDerivFn()">求导 f′(x)</button>
+        <span class="hint" style="margin:0">定积分 ∫<sub>a</sub><sup>b</sup></span>
+        <input id="ia" class="small" type="text" value="0" title="下限 a">
+        <span class="hint" style="margin:0">到</span>
+        <input id="ib" class="small" type="text" value="1" title="上限 b">
+        <span class="hint" style="margin:0">极限 x→</span>
+        <input id="limx" class="small" type="text" value="0" title="填数字或 inf">
+      </div>
+      <div id="err" class="err"></div>
+      <ul class="fnlist" id="fnlist"></ul>
+      <div class="analysis" id="analysis"></div>
+
+      <div class="pal">
+        <div class="lbl">数字 / 运算 / 关系</div>
+        <div class="grp" id="pal-basic"></div>
+        <div class="lbl">希腊字母</div>
+        <div class="grp" id="pal-greek"></div>
+        <div class="lbl">微积分 / 集合 / 逻辑</div>
+        <div class="grp" id="pal-calc"></div>
+        <div class="lbl">函数</div>
+        <div class="grp" id="pal-func"></div>
+      </div>
+      <details>
+        <summary>等价无穷小 & 常用公式（课本第一章～第五章）</summary>
+        <pre>等价无穷小（x→0）：
+sin x ~ x      tan x ~ x      arcsin x ~ x     arctan x ~ x
+ln(1+x) ~ x    log_a(1+x) ~ x/ln a
+e^x − 1 ~ x    a^x − 1 ~ x ln a
+1 − cos x ~ x²/2         (1+x)^a − 1 ~ a·x
+√(1+x) − 1 ~ x/2
+
+两个重要极限：
+lim(x→0) sin x / x = 1
+lim(x→∞) (1 + 1/x)^x = e        lim(x→0) (1+x)^(1/x) = e
+
+导数基本式：
+(x^a)′ = a·x^(a−1)   (sin x)′ = cos x   (cos x)′ = −sin x
+(tan x)′ = sec²x     (e^x)′ = e^x      (ln x)′ = 1/x
+(a^x)′ = a^x·ln a    (log_a x)′ = 1/(x ln a)
+
+不定积分基本式（C 为常数）：
+∫x^a dx = x^(a+1)/(a+1) + C (a≠−1)   ∫1/x dx = ln|x| + C
+∫e^x dx = e^x + C   ∫a^x dx = a^x/ln a + C
+∫sin x dx = −cos x + C   ∫cos x dx = sin x + C
+∫sec²x dx = tan x + C     ∫1/(1+x²) dx = arctan x + C</pre>
+      </details>
+      <div class="hint">
+        支持：x、+ - * / ^、括号、sin cos tan asin acos atan sinh cosh tanh ln log lg sqrt abs exp floor ceil round sign min max pow、常量 pi e tau。
+        乘号可以省（2x、2sin(x)）。√ 会转成 sqrt。
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <h2>坐标系 <span class="badge">滚轮缩放 · 拖动平移 · 双击复位</span></h2>
+      <div class="canvasbox">
+        <canvas id="cv"></canvas>
+        <div class="readout" id="readout">x —, y —</div>
+      </div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <label class="toggle"><input type="checkbox" id="showDeriv" onchange="redraw()"> 显示导函数（虚线）</label>
+        <label class="toggle"><input type="checkbox" id="showGrid" checked onchange="redraw()"> 网格</label>
+        <button class="tool" onclick="resetView()">复位视图</button>
+      </div>
+      <div class="hint">分析里的“导数、定积分、极限”是按当前视图和输入框数值算的；换视图会重算。</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="page-3d" style="display:none">
+  <div>
+    <div class="card">
+      <h2>三维曲面 <span class="badge">z = f(x, y) · 拖动旋转 · 滚轮缩放</span></h2>
+      <div class="row">
+        <input id="expr3d" type="text" placeholder="z = f(x, y)，比如 x^2+y^2、x^2-y^2、sqrt(4-x^2-y^2)" value="x^2+y^2" autocomplete="off" spellcheck="false">
+        <button class="primary" onclick="plot3D()">画</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button class="tool" onclick="setExpr3('x^2+y^2')">抛物面 x²+y²</button>
+        <button class="tool" onclick="setExpr3('x^2-y^2')">马鞍面 x²−y²</button>
+        <button class="tool" onclick="setExpr3('sqrt(x^2+y^2)')">圆锥 √(x²+y²)</button>
+        <button class="tool" onclick="setExpr3('sqrt(4-x^2-y^2)')">上半球 √(4−x²−y²)</button>
+        <button class="tool" onclick="setExpr3('sin(x)*cos(y)')">sin x·cos y</button>
+        <button class="tool" onclick="setExpr3('x*y')">平面 xy</button>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <span class="hint" style="margin:0">x ∈</span><input id="x3a" class="small" type="text" value="-3">
+        <span class="hint" style="margin:0">到</span><input id="x3b" class="small" type="text" value="3">
+        <span class="hint" style="margin:0">y ∈</span><input id="y3a" class="small" type="text" value="-3">
+        <span class="hint" style="margin:0">到</span><input id="y3b" class="small" type="text" value="3">
+        <span class="hint" style="margin:0">网格</span>
+        <select id="res3" style="padding:4px 6px;border:1px solid var(--line);border-radius:8px">
+          <option value="20">20×20</option><option value="30" selected>30×30</option><option value="44">44×44</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="mesh3" checked onchange="plot3D()"> 网格线</label>
+        <button class="tool" onclick="reset3D()">复位视角</button>
+      </div>
+      <div id="err3" class="err"></div>
+      <div class="canvasbox" style="margin-top:10px">
+        <canvas id="cv3" style="height:520px"></canvas>
+        <div class="readout" id="readout3">拖动旋转 · 滚轮缩放 · 双击复位</div>
+      </div>
+      <div class="analysis" id="analysis3"></div>
+      <div class="hint">把式子写成 x、y 的函数，比如 x^2+y^2 或 sin(x)*cos(y)；常数项直接写，√ 自动转成 sqrt。下方算的是 [x₀,x₁]×[y₀,y₁] 上的二重积分。</div>
+    </div>
+    <div class="card">
+      <h2>二重积分 <span class="badge">数值积分 · 矩形区域 [x₀,x₁]×[y₀,y₁]</span></h2>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <span class="hint" style="margin:0">被积函数 f(x, y) =</span>
+        <input id="int3expr" type="text" value="x^2+y^2" style="flex:1;min-width:180px" placeholder="比如 x*y 或 x^2+y^2">
+        <button class="primary" onclick="calcDblInt()">算二重积分</button>
+      </div>
+      <div class="analysis" id="dblint-out"></div>
+      <div class="hint">区域和上面的 x、y 范围联动。用的是复化辛普森公式（数值解），跟书上解析结果对一下。三重积分、曲线积分还没做。</div>
+    </div>
+    <div class="card" id="courseware-card">
+      <h2>课件 · 7.1 二重积分的概念与性质 <span class="badge">线上课 · 2026-12-16</span></h2>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        <a class="tool" style="text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:8px" href="courseware/7.1-二重积分的概念与性质.pdf" target="_blank">打开 PDF 原课件</a>
+        <a class="tool" style="text-decoration:none;padding:6px 12px;border:1px solid var(--line);border-radius:8px" href="courseware/7.1-二重积分的概念与性质.pptx" download>下载 PPTX</a>
+      </div>
+      <details style="margin-top:8px"><summary>这节课讲了什么（要点整理）</summary>
+        <div class="analysis" style="font-size:13px;line-height:1.8">
+          · <b>问题的提出</b>：曲顶柱体体积 → 分割、近似求和、取极限（以直代曲）<br>
+          · <b>二重积分定义</b>：∬<sub>D</sub> f(x,y)dσ = lim<sub>λ→0</sub> Σ f(ξᵢ,ηᵢ)Δσᵢ<br>
+          · 划分任意、取点任意；可积充分条件：f 在闭区域 D 上连续<br>
+          · <b>几何意义</b>：f ≥ 0 时为曲顶柱体体积；f ≤ 0 时为体积的负值<br>
+          · <b>性质</b>（与定积分类似）：线性、区域可加性、比较、估值、中值定理 ∬<sub>D</sub> f dσ = f(ξ,η)·σ(D)<br>
+          · 直角坐标系下面积元素 dσ = dx dy；二重积分与积分变量字母无关<br>
+          · <b>作业：学习通「作业26」，本周周日 23:50 截止；可做两次，取最高分。</b>
+        </div>
+      </details>
+      <div class="hint">以后还有课件也发我，我整理要点放这儿。</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="page-chem" style="display:none">
+  <div class="card chem" style="grid-column:1/-1;padding:12px 16px">
+    <a href="chem-lab.html" style="color:#ff9b4a;font-weight:600;text-decoration:none;font-size:15px">🧪 进入动画实验室（试管/烧杯/酒精灯/过滤，颜色和沉淀会动）→</a>
+  </div>
+  <div class="card chem">
+    <h2>试剂箱 <span class="badge">按《无机及分析化学》实验二·三·四简化</span></h2>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <select id="chem-reagent" style="flex:1;min-width:160px;padding:8px;border:1px solid var(--line);border-radius:10px"></select>
+      <input id="chem-conc" class="small" type="text" placeholder="浓度" title="mol/L">
+      <input id="chem-vol" class="small" type="text" placeholder="体积" title="mL">
+      <button class="primary" onclick="chemAdd()">加入</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <button class="tool" onclick="chemPreset('agcl')">Ag⁺+Cl⁻</button>
+      <button class="tool" onclick="chemPreset('feoh3')">Fe(OH)₃</button>
+      <button class="tool" onclick="chemPreset('kmno4')">KMnO₄+KI</button>
+      <button class="tool" onclick="chemPreset('sol')">FeCl₃ 水解制溶胶</button>
+      <button class="tool" onclick="chemPreset('zncu')">Zn+CuSO₄</button>
+      <button class="tool" onclick="chemClear()">清空</button>
+    </div>
+    <ul class="fnlist" id="chem-list"></ul>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:8px">
+      <label class="toggle"><input type="checkbox" id="chem-heat"> 加热</label>
+      <button class="primary" onclick="chemRun()">混合反应</button>
+    </div>
+    <div class="analysis" id="chem-out"></div>
+    <div class="hint">块状金属：体积栏填"1"表示一片；明胶/水/沸水/菜油/洗洁精/土壤没有浓度，浓度随便填。</div>
+  </div>
+  <div class="card chem">
+    <h2>电化学 <span class="badge">原电池 · 能斯特方程 · 电极电势</span></h2>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="hint" style="margin:0">正极（阴极）</span>
+      <select id="cell-cathode" style="padding:6px;border:1px solid var(--line);border-radius:8px"></select>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="hint" style="margin:0">负极（阳极）</span>
+      <select id="cell-anode" style="padding:6px;border:1px solid var(--line);border-radius:8px"></select>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <span class="hint" style="margin:0">转移电子数 n</span>
+      <input id="cell-n" class="small" type="text" value="2">
+      <span class="hint" style="margin:0">lnQ（反应商对数，可空）</span>
+      <input id="cell-lnq" class="small" type="text" value="0">
+      <button class="primary" onclick="chemCell()">算</button>
+    </div>
+    <div class="analysis" id="cell-out"></div>
+  </div>
+  <div class="card chem">
+    <h2>计算器 <span class="badge">配制 · 稀释 · 标定 · 量器校正</span></h2>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <b style="font-size:13px">浓溶液配制：</b>
+      c = 1000·ρ·w / M。ρ<input id="c-rho" class="small" type="text" placeholder="g/mL"> w<input id="c-w" class="small" type="text" placeholder="质量分数如0.37"> M<input id="c-m" class="small" type="text" placeholder="g/mol">
+      <button class="tool" onclick="calcConc()">算 c</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <b style="font-size:13px">稀释 C₁V₁=C₂V₂：</b>
+      C₁<input id="d-c1" class="small" type="text"> V₁<input id="d-v1" class="small" type="text"> C₂<input id="d-c2" class="small" type="text"> V₂<input id="d-v2" class="small" type="text">
+      <button class="tool" onclick="calcDil()">算空的那格</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <b style="font-size:13px">酸碱标定 c(NaOH)：</b>
+      c(HCl)<input id="t-c" class="small" type="text"> V(HCl)<input id="t-v" class="small" type="text"> V(NaOH)<input id="t-vn" class="small" type="text">
+      <button class="tool" onclick="calcTit()">算</button>
+      <span class="hint" style="margin:0">基准物 KHP：称量 m g 溶于水，耗 NaOH V mL，c = 1000m/(204.2·V)</span>
+      m<input id="k-m" class="small" type="text"> V(NaOH)<input id="k-v" class="small" type="text">
+      <button class="tool" onclick="calcKHP()">算 KHP</button>
+    </div>
+    <div class="row" style="flex-wrap:wrap;gap:6px">
+      <b style="font-size:13px">玻璃量器校正（20℃实际容积）：</b>
+      读数值 V<input id="v-v" class="small" type="text"> 水温/℃<input id="v-t" class="small" type="text">
+      <button class="tool" onclick="calcVessel()">算 V₂₀</button>
+    </div>
+    <div class="analysis" id="calc-out"></div>
+    <div class="hint">校正值表（每 1 L 的体积校正 Δ/mL，介于两个整十度之间按线性插值）：0℃ +1.6｜5℃ +1.4｜10℃ +1.2｜15℃ +0.8｜20℃ 0.0｜25℃ −1.0｜30℃ −2.1；V₂₀ = V + V·Δ/1000。</div>
+  </div>
+  <div class="card chem" id="formula-card">
+    <h2>公式速查 <span class="badge">按《无机及分析化学》第四版整理 · 点标题展开</span></h2>
+    <style>
+      #formula-card details{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:#fffaf0}
+      #formula-card summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--ink)}
+      #formula-card .fx{font-size:12.5px;line-height:1.85;margin-top:6px;color:#4a4338}
+      #formula-card .fx b{color:var(--accent)}
+      #formula-card .fx .trap{color:#b03a2e}
+    </style>
+    <details open><summary>① 溶液与浓度</summary><div class="fx">
+      <b>c = n / V</b>（mol·L⁻¹）；n = m / M<br>
+      稀释：<b>C₁V₁ = C₂V₂</b><br>
+      质量分数换浓度：<b>c = 1000·ρ·w / M</b>（ρ：g/mL；w：如 0.37；M：g/mol）<br>
+      质量摩尔浓度 b = n(溶质) / m(溶剂 kg)；摩尔分数 xᵢ = nᵢ / Σn<br>
+      <span class="trap">易错：</span>ρ 单位是 g/mL 不是 g/L；mol/L 要看清题给的是 mmol/L 还是 mol/L。
+    </div></details>
+    <details><summary>② 稀溶液的依数性</summary><div class="fx">
+      <b>ΔTb = i·Kb·b</b>；<b>ΔTf = i·Kf·b</b>（b 为质量摩尔浓度 mol/kg）<br>
+      <b>Π = i·cRT</b>（c 用 mol/L，R = 8.314，T 用 K，Π 得 kPa）<br>
+      <span class="trap">易错：</span>i 是电离出的粒子数（NaCl → 2，CaCl₂ → 3）；别把浓度 c 和质量摩尔浓度 b 混用。
+    </div></details>
+    <details><summary>③ 化学热力学</summary><div class="fx">
+      <b>ΔrH° = Σν·ΔfH°(产物) − Σν·ΔfH°(反应物)</b>，ΔrS° 同法<br>
+      盖斯定律：方程式相加 → ΔH 相加；反写变号；系数 ×n → ΔH 也 ×n<br>
+      <b>ΔrG° = ΔrH° − T·ΔrS°</b>；<b>ΔrG = ΔrG° + RT·lnQ</b><br>
+      平衡时：<b>ΔrG° = −RT·lnK°</b>；等温等压下 ΔrG &lt; 0 自发<br>
+      <span class="trap">易错：</span>ΔrH 常给 kJ/mol 而 TΔrS 是 J/mol，先统一单位；放热反应 ΔH 为负。
+    </div></details>
+    <details><summary>④ 化学平衡</summary><div class="fx">
+      K = Π(产物)ᵛ / Π(反应物)ᵛ，<b>纯固体、纯液体、稀溶液中的水不写进去</b><br>
+      Q &lt; K 正向；Q &gt; K 逆向；Q = K 达平衡<br>
+      多重平衡：相加 K 相乘；反写 K 取倒数；系数 ×n → Kⁿ<br>
+      温度关系：<b>ln(K₂/K₁) = −(ΔH°/R)·(1/T₂ − 1/T₁)</b><br>
+      <span class="trap">易错：</span>反应物/产物系数是幂指数；分压用 pᵢ = xᵢ·p总。
+    </div></details>
+    <details><summary>⑤ 酸碱平衡与缓冲</summary><div class="fx">
+      <b>pH = −lg[H⁺]</b>；pOH = −lg[OH⁻]；25℃ 时 pH + pOH = 14<br>
+      Ka·Kb = Kw = 1.0×10⁻¹⁴<br>
+      一元弱酸：<b>[H⁺] ≈ √(Ka·c)</b>（c 较大、近似成立时）<br>
+      缓冲溶液：<b>pH = pKa + lg(c(共轭碱) / c(酸))</b><br>
+      指示剂变色范围 ≈ pKa ± 1；甲基橙 3.1–4.4、酚酞 8.0–10.0<br>
+      <span class="trap">易错：</span>先判断盐的类型再用对应水解公式；稀释不改变缓冲的 pH（只降容量）。
+    </div></details>
+    <details><summary>⑥ 沉淀溶解平衡</summary><div class="fx">
+      <b>Ksp(AB 型) = [A⁺][B⁻]</b>，溶解度 s = √Ksp<br>
+      <b>A₂B/AB₂ 型：Ksp = 4s³</b>，s = ∛(Ksp/4)；同类不同价态别直接比 s<br>
+      判据：Q &gt; Ksp 沉淀；Q = Ksp 饱和；Q &lt; Ksp 不沉淀<br>
+      分步沉淀：所需沉淀剂浓度小的先析出<br>
+      <span class="trap">易错：</span>同离子效应让 s 减小；沉淀转化看 Ksp 大小方向要算过再下结论。
+    </div></details>
+    <details><summary>⑦ 配位化合物</summary><div class="fx">
+      <b>K稳 = [MLₙ] / ([M]·[L]ⁿ)</b>；K不稳 = 1 / K稳<br>
+      计算自由金属离子浓度：用 K稳 平衡式，过量配体近似不变<br>
+      命名：配体数 + 配体名 + 中心离子（氧化数，罗马数字）<br>
+      <span class="trap">易错：</span>中心离子电荷 = 配离子电荷 − Σ配体电荷；配位数看配体数不是配体种类。
+    </div></details>
+    <details><summary>⑧ 氧化还原与电化学</summary><div class="fx">
+      <b>φ = φ° + (0.0592 / n)·lg([氧化态]/[还原态])</b>（298 K，浓度乘幂、含 [H⁺] 的幂次）<br>
+      电池电动势：<b>E = φ(正极) − φ(负极)</b>；负极氧化、正极还原<br>
+      <b>ΔG° = −nFE° = −RT·lnK°</b>；E° = (0.0592/n)·lg K°<br>
+      标准态：c = 1 mol/L，气体 p = 100 kPa，T = 298 K<br>
+      <span class="trap">易错：</span>n 是转移电子数不是系数；能斯特里气体用相对分压（p/p°）；电极电势越大氧化态氧化性越强。
+    </div></details>
+    <details><summary>⑨ 单位与易错点速查</summary><div class="fx">
+      <b>g/L → mol/L</b>：÷ M；<b>mol/L → g/L</b>：× M<br>
+      <b>mmol/L → mol/L</b>：×10⁻³；<b>mg/L → mol/L</b>：÷ (M×1000)；稀水溶液 ppm ≈ mg/L<br>
+      <b>℃ → K</b>：+273.15（计算常用 273）；<b>kPa ↔ Pa</b>：×1000；atm → kPa：×101.325；<b>p° = 100 kPa</b>（不是 101.3）<br>
+      <b>J ↔ kJ</b>：÷1000；<b>mL → L</b>：÷1000<br>
+      相对误差 = |测量值 − 真值| / 真值 × 100%；有效数字要按题里最少的位保留<br>
+      <span class="trap">最常扣分：</span>① 盖斯定律反写忘记变号；② K 式写了固体/水；③ ΔG 单位没统一；④ 能斯特漏了 H⁺ 的幂；⑤ 溶解度与 Ksp 计量比混用。
+    </div></details>
+  </div>
+  <div class="card chem">
+    <h2>课后习题 <span class="badge">第十章 配位化合物 · 点开看答案</span></h2>
+    <div id="quiz-box"></div>
+    <div class="hint">这些是你之前发来的课后练习题（第十章 5–14），答案我按书上的答案整理。后面几章的题也发我，我接着往里录。</div>
+  </div>
+</div>
+
+<div id="fb-btn" onclick="fbToggle()" title="给 486 提意见" style="position:fixed;right:18px;bottom:18px;z-index:99;background:var(--accent,#d9542b);color:#fff;border:none;border-radius:999px;padding:10px 16px;font-size:14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18);user-select:none">✎ 意见箱</div>
+<div id="fb-panel" style="display:none;position:fixed;right:18px;bottom:70px;z-index:99;width:min(320px,calc(100vw - 36px));background:#fffdf7;border:1px solid var(--line,#e6dfd0);border-radius:14px;padding:14px;box-shadow:0 8px 26px rgba(0,0,0,.18)">
+  <div style="font-size:14px;font-weight:600;color:var(--ink,#3a332a);margin-bottom:8px">给 486 提意见 <span style="font-weight:400;font-size:12px;color:var(--muted,#8a8172)">哪里不好用、想加什么</span></div>
+  <textarea id="fb-text" rows="4" maxlength="500" placeholder="写这儿，比如：想加三重积分 / 某个按钮找不到……" style="width:100%;box-sizing:border-box;border:1px solid var(--line,#e6dfd0);border-radius:10px;padding:8px;font-size:13px;resize:vertical"></textarea>
+  <div style="display:flex;gap:6px;margin-top:8px">
+    <input id="fb-by" maxlength="20" placeholder="你是谁（可不填）" style="flex:1;min-width:0;border:1px solid var(--line,#e6dfd0);border-radius:9px;padding:6px 8px;font-size:13px">
+    <button onclick="fbSubmit()" style="background:var(--accent,#d9542b);color:#fff;border:none;border-radius:9px;padding:6px 14px;font-size:13px;cursor:pointer">投递</button>
+  </div>
+  <div id="fb-msg" style="font-size:12px;margin-top:6px;min-height:16px;color:#2a7f62"></div>
+</div>
+
+<script src="chem.js"></script>
+<script>
+/* ---------- 切 tab ---------- */
+function showTab(t){
+  document.getElementById('page-math').style.display = t==='math' ? 'grid' : 'none';
+  document.getElementById('page-3d').style.display = t==='3d' ? 'grid' : 'none';
+  document.getElementById('page-chem').style.display = t==='chem' ? 'grid' : 'none';
+  document.getElementById('tab-math').className = t==='math' ? 'on' : '';
+  document.getElementById('tab-3d').className = t==='3d' ? 'on' : '';
+  document.getElementById('tab-chem').className = t==='chem' ? 'on' : '';
+  if(t==='math') redraw();
+  if(t==='3d') plot3D();
+}
+
+/* ---------- 表达式解析 ---------- */
+const FUNCS = {
+  sin:Math.sin, cos:Math.cos, tan:Math.tan,
+  asin:Math.asin, acos:Math.acos, atan:Math.atan,
+  sinh:Math.sinh, cosh:Math.cosh, tanh:Math.tanh,
+  asinh:Math.asinh, acosh:Math.acosh, atanh:Math.atanh,
+  sec:x=>1/Math.cos(x), csc:x=>1/Math.sin(x), cot:x=>1/Math.tan(x),
+  sqrt:Math.sqrt, cbrt:Math.cbrt, abs:Math.abs, exp:Math.exp,
+  ln:Math.log, log:Math.log10, lg:Math.log10, log2:Math.log2,
+  floor:Math.floor, ceil:Math.ceil, round:Math.round, sign:Math.sign,
+  min:Math.min, max:Math.max, pow:Math.pow
+};
+const CONST = {pi:Math.PI, e:Math.E, tau:Math.PI*2};
+function normalize(s){
+  return String(s)
+    .replace(/\u2212/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/')
+    .replace(/π/g,'pi').replace(/²/g,'^2').replace(/³/g,'^3')
+    .replace(/arc(sinh|cosh|tanh|sin|cos|tan)/g,'a$1')
+    .replace(/√\s*\(/g,'sqrt(').replace(/√\s*([0-9a-zA-Z.]+)/g,'sqrt($1)').replace(/√/g,'sqrt')
+    .replace(/（/g,'(').replace(/）/g,')').replace(/，/g,',');
+}
+function parseExpr(src, opts){
+  const allowY = opts && opts.allowY;
+  const s = normalize(src).replace(/\s+/g,'');
+  let i = 0;
+  const cur = () => s[i];
+  const fail = (m) => { throw new Error(m + '（第 ' + (i+1) + ' 个字符）'); };
+  function parseE(){
+    let v = parseTerm();
+    while(cur()==='+'||cur()==='-'){ const op=s[i++]; const r=parseTerm(); v={t:'bin',op,l:v,r}; }
+    return v;
+  }
+  function parseTerm(){
+    let v = parseUnary();
+    for(;;){
+      const c = cur();
+      if(c==='*'||c==='/'){ i++; const r=parseUnary(); v={t:'bin',op:c,l:v,r}; continue; }
+      if(c && /[0-9a-zA-Z(]/.test(c)){ const r=parseUnary(); v={t:'bin',op:'*',l:v,r}; continue; }
+      break;
+    }
+    return v;
+  }
+  function parseUnary(){
+    const c = cur();
+    if(c==='-'){ i++; return {t:'neg', a:parseUnary()}; }
+    if(c==='+'){ i++; return parseUnary(); }
+    return parsePower();
+  }
+  function parsePower(){
+    let v = parseAtom();
+    if(cur()==='^'){ i++; const r = parseUnary(); v={t:'bin',op:'^',l:v,r}; }
+    return v;
+  }
+  function parseAtom(){
+    const c = cur();
+    if(c===undefined) fail('式子没写完');
+    if(c==='('){ i++; const v=parseE(); if(cur()!==')') fail('少一个右括号'); i++; return v; }
+    if(/[0-9.]/.test(c)){
+      let j=i; while(j<s.length && /[0-9.]/.test(s[j])) j++;
+      const num = s.slice(i,j); i=j; return {t:'num', v:parseFloat(num)};
+    }
+    if(/[a-zA-Z]/.test(c)){
+      let j=i; while(j<s.length && /[a-zA-Z]/.test(s[j])) j++;
+      const name = s.slice(i,j); i=j;
+      if(cur()==='('){
+        if(!FUNCS[name]) fail('不认识的函数 ' + name);
+        i++; const args=[parseE()];
+        while(cur()===','){ i++; args.push(parseE()); }
+        if(cur()!==')') fail('少一个右括号'); i++;
+        return {t:'call', name, args};
+      }
+      if(FUNCS[name]) fail('函数 ' + name + ' 后面要加括号');
+      if(CONST[name]!==undefined) return {t:'const', name};
+      if(name==='x') return {t:'var', name:'x'};
+      if(allowY && name==='y') return {t:'var', name:'y'};
+      fail('不认识的东西 ' + name);
+    }
+    fail('看不懂的字符 ' + c);
+  }
+  const ast = parseE();
+  if(i < s.length) fail('后面多了点东西');
+  return ast;
+}
+function evalAst(n, env){
+  switch(n.t){
+    case 'num': return n.v;
+    case 'const': return CONST[n.name];
+    case 'var': return (env && typeof env === 'object') ? (n.name==='y' ? env.y : env.x) : env;
+    case 'neg': return -evalAst(n.a, env);
+    case 'bin': {
+      const a = evalAst(n.l,env), b = evalAst(n.r,env);
+      switch(n.op){ case '+': return a+b; case '-': return a-b; case '*': return a*b; case '/': return a/b; case '^': return Math.pow(a,b); }
+    }
+    case 'call': return FUNCS[n.name](...n.args.map(a=>evalAst(a,env)));
+  }
+}
+
+/* ---------- 符号求导 ---------- */
+const N = v => ({t:'num', v});
+const isN = n => n.t==='num';
+function simplify(n){
+  switch(n.t){
+    case 'num': case 'var': case 'const': return n;
+    case 'neg': {
+      const a = simplify(n.a);
+      if(isN(a)) return N(-a.v);
+      if(a.t==='neg') return a.a;
+      return {t:'neg', a};
+    }
+    case 'bin': {
+      let a = simplify(n.l), b = simplify(n.r); const op = n.op;
+      if(isN(a) && isN(b)){
+        let v;
+        if(op==='+') v=a.v+b.v; else if(op==='-') v=a.v-b.v; else if(op==='*') v=a.v*b.v;
+        else if(op==='/') v=a.v/b.v; else v=Math.pow(a.v,b.v);
+        if(isFinite(v)) return N(v);
+      }
+      if(op==='+'){ if(isN(a)&&a.v===0) return b; if(isN(b)&&b.v===0) return a; }
+      if(op==='-'){ if(isN(b)&&b.v===0) return a; if(isN(a)&&a.v===0) return {t:'neg',a:b}; }
+      if(op==='*'){
+        if((isN(a)&&a.v===0)||(isN(b)&&b.v===0)) return N(0);
+        if(isN(a)&&a.v===1) return b;
+        if(isN(b)&&b.v===1) return a;
+      }
+      if(op==='/'){ if(isN(b)&&b.v===1) return a; if(isN(a)&&a.v===0) return N(0); }
+      if(op==='^'){ if(isN(b)&&b.v===1) return a; if(isN(b)&&b.v===0) return N(1); if(isN(a)&&a.v===1) return N(1); }
+      return {t:'bin', op, l:a, r:b};
+    }
+    case 'call': return {t:'call', name:n.name, args:n.args.map(simplify)};
+  }
+}
+function derivNode(n){
+  n = simplify(n);
+  switch(n.t){
+    case 'num': case 'const': return N(0);
+    case 'var': return N(1);
+    case 'neg': return {t:'neg', a:derivNode(n.a)};
+    case 'bin': {
+      const a=n.l, b=n.r, da=derivNode(a), db=derivNode(b);
+      if(n.op==='+') return {t:'bin',op:'+',l:da,r:db};
+      if(n.op==='-') return {t:'bin',op:'-',l:da,r:db};
+      if(n.op==='*') return {t:'bin',op:'+',l:{t:'bin',op:'*',l:da,r:b},r:{t:'bin',op:'*',l:a,r:db}};
+      if(n.op==='/') return {t:'bin',op:'/',l:{t:'bin',op:'-',l:{t:'bin',op:'*',l:da,r:b},r:{t:'bin',op:'*',l:a,r:db}},r:{t:'bin',op:'^',l:b,r:N(2)}};
+      if(n.op==='^'){
+        if(a.t==='const' && a.name==='e') return {t:'bin',op:'*',l:{t:'bin',op:'^',l:a,r:b},r:db};
+        if(isN(b)) return {t:'bin',op:'*',l:{t:'bin',op:'*',l:N(b.v),r:{t:'bin',op:'^',l:a,r:N(b.v-1)}},r:da};
+        return {t:'bin',op:'*',l:{t:'bin',op:'^',l:a,r:b},r:{t:'bin',op:'+',
+          l:{t:'bin',op:'*',l:db,r:{t:'call',name:'ln',args:[a]}},
+          r:{t:'bin',op:'*',l:b,r:{t:'bin',op:'/',l:da,r:a}}}};
+      }
+    }
+    case 'call': {
+      const u = n.args[0], du = derivNode(u);
+      let outer;
+      switch(n.name){
+        case 'sin': outer = {t:'call',name:'cos',args:[u]}; break;
+        case 'cos': outer = {t:'neg',a:{t:'call',name:'sin',args:[u]}}; break;
+        case 'tan': outer = {t:'bin',op:'/',l:N(1),r:{t:'bin',op:'^',l:{t:'call',name:'cos',args:[u]},r:N(2)}}; break;
+        case 'asin': outer = {t:'bin',op:'/',l:N(1),r:{t:'call',name:'sqrt',args:[{t:'bin',op:'-',l:N(1),r:{t:'bin',op:'^',l:u,r:N(2)}}]}}; break;
+        case 'acos': outer = {t:'neg',a:{t:'bin',op:'/',l:N(1),r:{t:'call',name:'sqrt',args:[{t:'bin',op:'-',l:N(1),r:{t:'bin',op:'^',l:u,r:N(2)}}]}}}; break;
+        case 'atan': outer = {t:'bin',op:'/',l:N(1),r:{t:'bin',op:'+',l:N(1),r:{t:'bin',op:'^',l:u,r:N(2)}}}; break;
+        case 'sinh': outer = {t:'call',name:'cosh',args:[u]}; break;
+        case 'cosh': outer = {t:'call',name:'sinh',args:[u]}; break;
+        case 'tanh': outer = {t:'bin',op:'/',l:N(1),r:{t:'bin',op:'^',l:{t:'call',name:'cosh',args:[u]},r:N(2)}}; break;
+        case 'ln': outer = {t:'bin',op:'/',l:N(1),r:u}; break;
+        case 'log': case 'lg': outer = {t:'bin',op:'/',l:N(1),r:{t:'bin',op:'*',l:u,r:N(Math.LN10)}}; break;
+        case 'sqrt': outer = {t:'bin',op:'/',l:N(1),r:{t:'bin',op:'*',l:N(2),r:{t:'call',name:'sqrt',args:[u]}}}; break;
+        case 'abs': outer = {t:'call',name:'sign',args:[u]}; break;
+        case 'exp': outer = {t:'call',name:'exp',args:[u]}; break;
+        default: throw new Error('暂时不会对 ' + n.name + ' 求导');
+      }
+      return {t:'bin',op:'*',l:outer,r:du};
+    }
+  }
+  throw new Error('不能求导');
+}
+const SUP = {'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':'⁺','.':'·','x':'ˣ','n':'ⁿ'};
+function pretty(s){
+  s = String(s);
+  s = s.replace(/\b(asin|acos|atan|asinh|acosh|atanh)\b/g, m => 'arc' + m.slice(1));
+  s = s.replace(/\bsqrt\b/g, '√');
+  s = s.replace(/\bpi\b/g, 'π');
+  s = s.replace(/\^(?:\((-?[0-9]+(?:\.[0-9]+)?)\)|(-?[0-9]+(?:\.[0-9]+)?)|([xXn]))/g, (m, a, b, c) => {
+    const e = a || b || (c ? c.toLowerCase() : '');
+    if(e === 'x' || e === 'n') return SUP[e];
+    let out = '';
+    for(const ch of e) out += SUP[ch] || ch;
+    return out;
+  });
+  s = s.replace(/\*/g, '·');
+  s = s.replace(/([0-9])\s*·\s*([a-zA-Zπ√(])/g, '$1$2');
+  s = s.replace(/\)\s*·\s*([a-zA-Z(])/g, ')$1');
+  return s;
+}
+function fmtNum(v){
+  if(!isFinite(v)) return 'NaN';
+  if(Math.abs(v) < 1e-12) return '0';
+  return String(Math.round(v*1e6)/1e6);
+}
+function precOf(n){
+  if(n.t==='bin'){ if(n.op==='+'||n.op==='-') return 1; if(n.op==='*'||n.op==='/') return 2; return 3; }
+  if(n.t==='neg') return 2;
+  return 9;
+}
+function toStr(n){
+  switch(n.t){
+    case 'num': return fmtNum(n.v);
+    case 'const': return n.name;
+    case 'var': return n.name || 'x';
+    case 'neg': { const s = toStr(n.a); return precOf(n.a) < 2 ? '-( '+s+' )' : '-'+s; }
+    case 'call': return n.name + '(' + n.args.map(toStr).join(', ') + ')';
+    case 'bin': {
+      const p = precOf(n);
+      let L = toStr(n.l), R = toStr(n.r);
+      if(precOf(n.l) < p) L = '(' + L + ')';
+      if(n.op==='+'||n.op==='-'){ if(precOf(n.r) < p) R = '(' + R + ')'; }
+      else if(n.op==='/'){ if(precOf(n.r) <= 2) R = '(' + R + ')'; }
+      else if(n.op==='^'){ if(precOf(n.r) < 9) R = '(' + R + ')'; }
+      const op = n.op==='^' ? '^' : ' '+n.op+' ';
+      return L + op + R;
+    }
+  }
+  return '?';
+}
+function exprToDerivStr(src){
+  const ast = parseExpr(src);
+  return toStr(simplify(derivNode(ast)));
+}
+
+/* ---------- 状态 ---------- */
+const COLORS = ['#d9542b','#2f6fd6','#2a7f62','#9b5de5'];
+let fns = [];
+let view = {xmin:-10, xmax:10, ymin:-6, ymax:8};
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+
+function setExpr(t){ document.getElementById('expr').value = t; document.getElementById('expr').focus(); }
+function addFn(){
+  const el = document.getElementById('expr');
+  const src = el.value.trim();
+  const errBox = document.getElementById('err');
+  errBox.textContent = '';
+  if(!src) return;
+  try{
+    const ast = parseExpr(src);
+    const f = x => evalAst(ast, x);
+    fns.push({expr: src, f, color: COLORS[fns.length % COLORS.length]});
+    el.value = '';
+    renderList(); redraw();
+  }catch(e){ errBox.textContent = e.message; }
+}
+document.getElementById('expr').addEventListener('keydown', e=>{ if(e.key==='Enter') addFn(); });
+
+function addDerivFn(){
+  const errBox = document.getElementById('err');
+  errBox.textContent = '';
+  if(!fns.length){ errBox.textContent = '先画一条函数'; return; }
+  const last = fns[fns.length-1];
+  try{
+    const ds = exprToDerivStr(last.expr);
+    const ast = parseExpr(ds);
+    fns.push({expr: ds.length>70 ? ds.slice(0,70)+'…' : ds, f: x=>evalAst(ast,x), color: COLORS[fns.length % COLORS.length]});
+    renderList(); redraw();
+  }catch(e){ errBox.textContent = e.message; }
+}
+
+function renderList(){
+  const ul = document.getElementById('fnlist');
+  ul.innerHTML = '';
+  fns.forEach((f, idx)=>{
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="swatch" style="background:'+f.color+'"></span>'+
+      '<span class="expr">'+pretty(f.expr).replace(/</g,'&lt;')+'</span>'+
+      '<button class="del" title="删掉">✕</button>';
+    li.querySelector('.del').onclick = ()=>{ fns.splice(idx,1); renderList(); redraw(); };
+    ul.appendChild(li);
+  });
+}
+
+/* ---------- 坐标变换 ---------- */
+function resize(){
+  const r = cv.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width*dpr);
+  cv.height = Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width, h:r.height};
+}
+function X2px(x, w){ return (x - view.xmin)/(view.xmax - view.xmin)*w; }
+function Y2px(y, h){ return h - (y - view.ymin)/(view.ymax - view.ymin)*h; }
+function px2X(px, w){ return view.xmin + px/w*(view.xmax-view.xmin); }
+function px2Y(py, h){ return view.ymin + (h-py)/h*(view.ymax-view.ymin); }
+function stepOf(range){
+  const raw = range/8;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  for(const m of [1,2,5]){ if(m*p >= raw) return m*p; }
+  return 10*p;
+}
+function fmt(v){
+  if(!isFinite(v)) return v>0?'∞':'-∞';
+  const a = Math.abs(v);
+  if(a !== 0 && (a < 1e-3 || a >= 1e4)) return v.toExponential(2);
+  return String(Math.round(v*1000)/1000);
+}
+
+/* ---------- 画图 ---------- */
+function redraw(){
+  const {w,h} = resize();
+  ctx.clearRect(0,0,w,h);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+  const showGrid = document.getElementById('showGrid').checked;
+  const sx = stepOf(view.xmax-view.xmin), sy = stepOf(view.ymax-view.ymin);
+  if(showGrid){
+    ctx.lineWidth = 1; ctx.strokeStyle = '#efe9db';
+    for(let x=Math.ceil(view.xmin/sx)*sx; x<=view.xmax; x+=sx){
+      const px = X2px(x,w); ctx.beginPath(); ctx.moveTo(px,0); ctx.lineTo(px,h); ctx.stroke();
+    }
+    for(let y=Math.ceil(view.ymin/sy)*sy; y<=view.ymax; y+=sy){
+      const py = Y2px(y,h); ctx.beginPath(); ctx.moveTo(0,py); ctx.lineTo(w,py); ctx.stroke();
+    }
+  }
+  ctx.strokeStyle = '#b7ad9b'; ctx.lineWidth = 1.4;
+  const x0 = X2px(0,w), y0 = Y2px(0,h);
+  if(0>=view.xmin && 0<=view.xmax){ ctx.beginPath(); ctx.moveTo(x0,0); ctx.lineTo(x0,h); ctx.stroke(); }
+  if(0>=view.ymin && 0<=view.ymax){ ctx.beginPath(); ctx.moveTo(0,y0); ctx.lineTo(w,y0); ctx.stroke(); }
+  ctx.fillStyle = '#8a8172'; ctx.font = '11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let x=Math.ceil(view.xmin/sx)*sx; x<=view.xmax; x+=sx){
+    if(Math.abs(x) < sx*1e-6) continue;
+    ctx.fillText(fmt(x), X2px(x,w), (y0<0||y0>h) ? h-14 : y0+4);
+  }
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let y=Math.ceil(view.ymin/sy)*sy; y<=view.ymax; y+=sy){
+    if(Math.abs(y) < sy*1e-6) continue;
+    ctx.fillText(fmt(y), (x0<0||x0>w) ? w-4 : x0-6, Y2px(y,h));
+  }
+  const showDeriv = document.getElementById('showDeriv').checked;
+  const S = 900;
+  for(const fn of fns){
+    drawCurve(fn.f, fn.color, 2, S, w, h);
+    if(showDeriv){
+      const hs = (view.xmax-view.xmin)*1e-4;
+      const df = x => (fn.f(x+hs) - fn.f(x-hs))/(2*hs);
+      ctx.setLineDash([6,5]);
+      drawCurve(df, fn.color, 1.3, S, w, h, 0.65);
+      ctx.setLineDash([]);
+    }
+  }
+  window.__w = w; window.__h = h;
+  updateAnalysis();
+}
+function drawCurve(f, color, lw, S, w, h, alpha=1){
+  ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  let started = false, prevY = null;
+  const yRange = view.ymax - view.ymin, xRange = view.xmax - view.xmin;
+  for(let k=0;k<=S;k++){
+    const x = view.xmin + k/S*xRange;
+    let y;
+    try{ y = f(x); }catch(e){ y = NaN; }
+    const ok = isFinite(y) && Math.abs(y) < 1e6;
+    if(!ok){ started = false; prevY = null; continue; }
+    if(started && prevY !== null && Math.abs(y-prevY) > yRange*8){ started = false; }
+    const cy = Math.max(Math.min(y, view.ymax + yRange*2), view.ymin - yRange*2);
+    const px = X2px(x,w), py = Y2px(cy,h);
+    if(!started){ ctx.moveTo(px,py); started = true; } else { ctx.lineTo(px,py); }
+    prevY = y;
+  }
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+
+/* ---------- 分析 ---------- */
+function bisect(f, a, b){
+  let fa;
+  try{ fa = f(a); }catch(e){ return NaN; }
+  if(!isFinite(fa)) return NaN;
+  for(let k=0;k<60;k++){
+    const m = (a+b)/2;
+    let fm; try{ fm = f(m); }catch(e){ return NaN; }
+    if(!isFinite(fm)) return NaN;
+    if(fa*fm <= 0){ b = m; } else { a = m; fa = fm; }
+  }
+  return (a+b)/2;
+}
+function dedupe(arr, eps){
+  const out = [];
+  for(const v of arr){ if(!out.some(o=>Math.abs(o-v)<eps)) out.push(v); }
+  return out;
+}
+function signIntervals(g, xmin, xmax, eps){
+  const S = 600, xr = xmax - xmin;
+  const segs = [];
+  let curSig = 0, start = xmin, prevX = xmin, prevSig = 0;
+  for(let k=0;k<=S;k++){
+    const x = xmin + k/S*xr;
+    let v; try{ v = g(x); }catch(e){ v = NaN; }
+    const s = (!isFinite(v)) ? 0 : (v > 0 ? 1 : (v < 0 ? -1 : 0));
+    if(s !== 0){
+      if(curSig === 0){ curSig = s; start = x; }
+      else if(s !== curSig){
+        const mid = (prevX + x)/2;
+        segs.push({a:start, b:mid, s:curSig});
+        start = mid; curSig = s;
+      }
+    }
+    prevX = x; prevSig = s;
+  }
+  if(curSig !== 0) segs.push({a:start, b:xmax, s:curSig});
+  return segs.filter(sg => (sg.b - sg.a) > xr*eps);
+}
+function simpson(f, a, b){
+  if(!(isFinite(a) && isFinite(b)) || a===b) return NaN;
+  let sign = 1; if(a>b){ sign = -1; const t=a; a=b; b=t; }
+  const n = 2000, h = (b-a)/n;
+  let s = 0;
+  for(let k=0;k<=n;k++){
+    let v; try{ v = f(a + k*h); }catch(e){ v = NaN; }
+    if(!isFinite(v) || Math.abs(v) > 1e12) return NaN;
+    s += (k===0 || k===n) ? v : (k%2 ? 4*v : 2*v);
+  }
+  return sign * s * h/3;
+}
+function limitAt(f, x0){
+  if(!isFinite(x0)){
+    const vals = [];
+    for(const k of [1e2,1e3,1e4,1e5,1e6]){
+      try{ vals.push(f(x0>0?k:-k)); }catch(e){ vals.push(NaN); }
+    }
+    const good = vals.filter(v=>isFinite(v));
+    if(good.length >= 2){
+      const last = good[good.length-1];
+      if(Math.abs(last) > 1e6) return {txt:'→∞'};
+      return {txt:'≈ ' + fmt(last)};
+    }
+    return {txt:'不存在 / 发散'};
+  }
+  const eps = 1e-6 * Math.max(1, Math.abs(x0));
+  let L, R;
+  try{ L = f(x0-eps); R = f(x0+eps); }catch(e){ return {txt:'算不了'}; }
+  if(isFinite(L) && isFinite(R) && Math.abs(L-R) < 1e-3*Math.max(1, Math.abs(L))){
+    return {txt:'≈ ' + fmt((L+R)/2)};
+  }
+  if(isFinite(L) && isFinite(R)) return {txt:'不存在（左 ' + fmt(L) + '，右 ' + fmt(R) + '）'};
+  return {txt:'发散 / 不存在'};
+}
+function analyze(f){
+  const res = {roots:[], extrema:[], yint:null, ymin:Infinity, ymax:-Infinity, mono:[], conc:[], infl:[], deriv:null, integral:NaN, limit:null};
+  const S = 2000, xr = view.xmax - view.xmin;
+  const hs = xr*1e-5;
+  let prevX = view.xmin, prevY = null;
+  for(let k=0;k<=S;k++){
+    const x = view.xmin + k/S*xr;
+    let y; try{ y = f(x); }catch(e){ y = NaN; }
+    if(isFinite(y) && Math.abs(y) < 1e6){
+      res.ymin = Math.min(res.ymin, y); res.ymax = Math.max(res.ymax, y);
+    }
+    if(y===0) res.roots.push(x);
+    else if(prevY !== null && isFinite(y) && isFinite(prevY) && prevY*y < 0){
+      const r = bisect(f, prevX, x);
+      if(isFinite(r)) res.roots.push(r);
+    }
+    prevX = x; prevY = y;
+  }
+  res.roots = dedupe(res.roots, xr*1e-4);
+  const df = x => { try{ return (f(x+hs)-f(x-hs))/(2*hs); }catch(e){ return NaN; } };
+  let pv = null, ppx = view.xmin;
+  for(let k=0;k<=S;k++){
+    const x = view.xmin + k/S*xr;
+    const v = df(x);
+    if(pv !== null && isFinite(v) && isFinite(pv) && pv*v < 0){
+      const pt = bisect(df, ppx, x);
+      if(isFinite(pt)){
+        try{ const fy = f(pt); if(isFinite(fy)) res.extrema.push({x:pt, y:fy, kind: pv>0?'max':'min'}); }catch(e){}
+      }
+    }
+    pv = v; ppx = x;
+  }
+  res.extrema = res.extrema.filter((e,i,arr)=> arr.findIndex(o=>Math.abs(o.x-e.x) < xr*1e-3)===i);
+  try{ const yi = f(0); if(isFinite(yi)) res.yint = yi; }catch(e){}
+  res.mono = signIntervals(df, view.xmin, view.xmax, 0.02);
+  const d2 = x => { try{ return (df(x+hs)-df(x-hs))/(2*hs); }catch(e){ return NaN; } };
+  res.conc = signIntervals(d2, view.xmin, view.xmax, 0.02);
+  // 拐点：二阶导变号
+  let pv2 = null, ppx2 = view.xmin;
+  for(let k=0;k<=S;k++){
+    const x = view.xmin + k/S*xr;
+    const v = d2(x);
+    if(pv2 !== null && isFinite(v) && isFinite(pv2) && pv2*v < 0){
+      const pt = bisect(d2, ppx2, x);
+      if(isFinite(pt)) res.infl.push(pt);
+    }
+    pv2 = v; ppx2 = x;
+  }
+  res.infl = dedupe(res.infl, xr*1e-3);
+  // 定积分
+  const a = parseFloat(document.getElementById('ia').value);
+  const b = parseFloat(document.getElementById('ib').value);
+  if(isFinite(a) && isFinite(b)) res.integral = simpson(f, a, b);
+  // 极限
+  const lx = document.getElementById('limx').value.trim().toLowerCase();
+  if(lx === 'inf') res.limit = limitAt(f, Infinity);
+  else if(lx === '-inf') res.limit = limitAt(f, -Infinity);
+  else { const x0 = parseFloat(lx); if(isFinite(x0)) res.limit = limitAt(f, x0); }
+  return res;
+}
+function updateAnalysis(){
+  const box = document.getElementById('analysis');
+  if(!fns.length){ box.innerHTML = '<span class="hint">还没有函数。输入一个，按回车。</span>'; return; }
+  const lines = [];
+  const a = document.getElementById('ia').value.trim(), b = document.getElementById('ib').value.trim();
+  const lx = document.getElementById('limx').value.trim();
+  for(const fn of fns){
+    const an = analyze(fn.f);
+    const parts = [];
+    parts.push('<b style="color:'+fn.color+'">'+pretty(fn.expr).replace(/</g,'&lt;')+'</b>');
+    try{
+      const ds = exprToDerivStr(fn.expr);
+      const dps = pretty(ds.length>80 ? ds.slice(0,80)+'…' : ds);
+      parts.push('f′(x) = ' + dps);
+    }catch(e){}
+    if(an.yint !== null) parts.push('y 轴交点 (0, ' + fmt(an.yint) + ')');
+    if(an.roots.length) parts.push('零点 x ≈ ' + an.roots.slice(0,8).map(fmt).join('、') + (an.roots.length>8?' …':''));
+    else parts.push('零点：视图内没找到');
+    if(an.extrema.length){
+      parts.push('极值：' + an.extrema.slice(0,6).map(e => (e.kind==='max'?'极大':'极小') + '(' + fmt(e.x) + ', ' + fmt(e.y) + ')').join('；'));
+    } else parts.push('极值：视图内没找到');
+    if(isFinite(an.ymin) && isFinite(an.ymax)) parts.push('值域(视图内) [' + fmt(an.ymin) + ', ' + fmt(an.ymax) + ']');
+    const monoUp = an.mono.filter(s=>s.s>0), monoDown = an.mono.filter(s=>s.s<0);
+    if(monoUp.length) parts.push('增区间 ' + monoUp.slice(0,3).map(s=>'('+fmt(s.a)+', '+fmt(s.b)+')').join('、'));
+    if(monoDown.length) parts.push('减区间 ' + monoDown.slice(0,3).map(s=>'('+fmt(s.a)+', '+fmt(s.b)+')').join('、'));
+    const upC = an.conc.filter(s=>s.s>0), dnC = an.conc.filter(s=>s.s<0);
+    if(upC.length || dnC.length){
+      parts.push('凹凸：' + (upC.length?'凹(向上) ':'') + (dnC.length?'凸(向下) ':'') + '区间各 ' + upC.length + '/' + dnC.length + ' 段');
+    }
+    if(an.infl.length) parts.push('拐点 x ≈ ' + an.infl.slice(0,5).map(fmt).join('、'));
+    if(isFinite(an.integral)) parts.push('∫<sub>'+a.replace(/</g,'&lt;')+'</sub><sup>'+b.replace(/</g,'&lt;')+'</sup> f(x)dx ≈ ' + fmt(an.integral));
+    if(an.limit) parts.push('lim<sub>x→'+lx.replace(/</g,'&lt;')+'</sub> f(x) ' + an.limit.txt);
+    lines.push('<div style="margin:8px 0;padding:6px 0;border-top:1px dashed #e6dfd0">' + parts.join('<br>') + '</div>');
+  }
+  box.innerHTML = lines.join('');
+}
+['ia','ib','limx'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', ()=>{ if(document.getElementById('page-math').style.display !== 'none') updateAnalysis(); });
+  document.getElementById(id).addEventListener('keydown', e=>{ if(e.key==='Enter') redraw(); });
+});
+document.getElementById('limx').addEventListener('change', redraw);
+
+/* ---------- 交互 ---------- */
+let dragging = false, last = null;
+cv.addEventListener('mousedown', e=>{ dragging = true; const r=cv.getBoundingClientRect(); last={x:e.clientX-r.left,y:e.clientY-r.top}; });
+window.addEventListener('mouseup', ()=>{ dragging = false; });
+cv.addEventListener('mousemove', e=>{
+  const r = cv.getBoundingClientRect();
+  const px = e.clientX-r.left, py = e.clientY-r.top;
+  if(dragging && last){
+    const w = r.width, h = r.height;
+    const dx = (px-last.x)/w*(view.xmax-view.xmin);
+    const dy = (py-last.y)/h*(view.ymax-view.ymin);
+    view.xmin -= dx; view.xmax -= dx; view.ymin += dy; view.ymax += dy;
+    last = {x:px,y:py};
+    redraw();
+  }
+  const x = px2X(px, r.width), y = px2Y(py, r.height);
+  document.getElementById('readout').textContent = 'x ' + fmt(x) + ', y ' + fmt(y);
+});
+cv.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const r = cv.getBoundingClientRect();
+  const mx = px2X(e.clientX-r.left, r.width), my = px2Y(e.clientY-r.top, r.height);
+  const k = e.deltaY > 0 ? 1.12 : 1/1.12;
+  view.xmin = mx + (view.xmin-mx)*k; view.xmax = mx + (view.xmax-mx)*k;
+  view.ymin = my + (view.ymin-my)*k; view.ymax = my + (view.ymax-my)*k;
+  redraw();
+}, {passive:false});
+cv.addEventListener('dblclick', resetView);
+function resetView(){ view = {xmin:-10, xmax:10, ymin:-6, ymax:8}; redraw(); }
+
+/* ---------- 符号面板 ---------- */
+function insertText(t){
+  const el = document.getElementById('expr');
+  const s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
+  el.value = el.value.slice(0,s) + t + el.value.slice(e);
+  el.focus();
+  el.selectionStart = el.selectionEnd = s + t.length;
+}
+function buildPal(id, items){
+  const box = document.getElementById(id);
+  for(const it of items){
+    const b = document.createElement('button');
+    if(Array.isArray(it)){ b.textContent = it[1]; b.title = it[1]; b.onclick = ()=>insertText(it[0]); }
+    else { b.textContent = it; b.onclick = ()=>insertText(it); }
+    box.appendChild(b);
+  }
+}
+buildPal('pal-basic', ['0','1','2','3','4','5','6','7','8','9','+','−','×','÷','=','≠','≈','≤','≥','±','²','³','√','∞','(',')','x','·']);
+buildPal('pal-greek', ['π','α','β','γ','δ','ε','θ','λ','μ','σ','φ','ω','Δ','Ω','Σ','Π']);
+buildPal('pal-calc', ['∫','∮','∑','∏','∂','∇','d','dx','dy','→','⇒','↔','∈','∉','⊂','⊆','∪','∩','∅','∀','∃','∴','∵','∠','⊥','∥','△','lim','∞']);
+buildPal('pal-func', [['sin(', 'sin('],['cos(', 'cos('],['tan(', 'tan('],['sinh(', 'sinh('],['cosh(', 'cosh('],['ln(', 'ln('],['log(', 'log('],['lg(', 'lg('],['sqrt(', 'sqrt('],['abs(', 'abs('],['exp(', 'exp('],['e^', 'e^'],['pi', 'pi']]);
+
+/* ---------- 无机化学实验室 ---------- */
+let chemItems = [];
+function chemInit(){
+  const sel = document.getElementById('chem-reagent');
+  Chem.REAGENTS.forEach(r=>{
+    const o = document.createElement('option');
+    o.value = r.id; o.textContent = r.name + (r.conc ? '（默认 ' + r.conc + ' mol/L）' : '');
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', ()=>{
+    const r = Chem.REAGENTS.find(x=>x.id===sel.value);
+    document.getElementById('chem-conc').value = r && r.conc ? r.conc : '';
+    document.getElementById('chem-vol').value = r && r.solid ? '1' : '5';
+  });
+  for(const id of ['cell-cathode','cell-anode']){
+    const s = document.getElementById(id);
+    Chem.ELECTRODES.forEach((e,i)=>{
+      const o = document.createElement('option');
+      o.value = e.id; o.textContent = e.name + '  E°=' + e.E.toFixed(4) + ' V';
+      s.appendChild(o);
+      if(id==='cell-cathode' && e.id==='Cu') s.value = e.id;
+      if(id==='cell-anode' && e.id==='Zn') s.value = e.id;
+    });
+  }
+  sel.dispatchEvent(new Event('change'));
+}
+function chemAdd(){
+  const id = document.getElementById('chem-reagent').value;
+  const r = Chem.REAGENTS.find(x=>x.id===id);
+  const conc = parseFloat(document.getElementById('chem-conc').value);
+  const vol = parseFloat(document.getElementById('chem-vol').value);
+  if(!isFinite(vol) || vol <= 0){ alert('体积填个正数'); return; }
+  chemItems.push({id, name:r.name, conc: isFinite(conc) ? conc : r.conc, vol});
+  chemRender();
+}
+function chemRender(){
+  const ul = document.getElementById('chem-list');
+  ul.innerHTML = '';
+  chemItems.forEach((it, idx)=>{
+    const li = document.createElement('li');
+    li.innerHTML = '<span class="expr">' + it.name + '  ' + it.vol + ' mL' + (it.conc ? '  ' + it.conc + ' mol/L' : '') + '</span>' +
+      '<button class="del" title="拿掉">✕</button>';
+    li.querySelector('.del').onclick = ()=>{ chemItems.splice(idx,1); chemRender(); };
+    ul.appendChild(li);
+  });
+}
+function chemClear(){ chemItems = []; chemRender(); document.getElementById('chem-out').innerHTML=''; }
+function chemPreset(key){
+  chemClear();
+  const P = {
+    agcl: [{id:'AgNO3',conc:0.1,vol:5},{id:'NaCl',conc:0.1,vol:5}],
+    feoh3: [{id:'FeCl3',conc:0.1,vol:5},{id:'NaOH',conc:0.1,vol:15}],
+    kmno4: [{id:'KMnO4',conc:0.01,vol:5},{id:'KI',conc:0.1,vol:5},{id:'HCl',conc:1,vol:5}],
+    sol: [{id:'FeCl3',conc:0.1,vol:2},{id:'hotwater',conc:0,vol:10}],
+    zncu: [{id:'Zn',conc:0,vol:1},{id:'CuSO4',conc:0.5,vol:5}]
+  }[key];
+  for(const it of P){ const r = Chem.REAGENTS.find(x=>x.id===it.id); chemItems.push({id:it.id, name:r.name, conc:it.conc, vol:it.vol}); }
+  chemRender();
+  chemRun();
+}
+function chemRun(){
+  const out = document.getElementById('chem-out');
+  if(!chemItems.length){ out.innerHTML = '<span class="hint">先放点东西进去。</span>'; return; }
+  try{
+    const r = Chem.simulate(chemItems.map(it=>({id:it.id, conc:it.conc, vol:it.vol})), {heat: document.getElementById('chem-heat').checked});
+    let h = '';
+    h += '<div><b>现象</b>' + (r.obs.length ? '<br>' + r.obs.join('<br>') : '：没有明显变化（按现有规则）') + '</div>';
+    if(r.eqs.length) h += '<div style="margin-top:6px"><b>方程式</b><br>' + r.eqs.join('<br>') + '</div>';
+    h += '<div style="margin-top:6px"><b>颜色</b>：' + r.color + (r.pH !== null ? '　<b>pH</b> ≈ ' + r.pH : '') + '</div>';
+    h += '<div class="hint" style="margin-top:6px">这是简化规则模拟（沉淀按完全沉淀算），用来练现象和方程式的方向，具体数值以课本/实验为准。</div>';
+    out.innerHTML = h;
+  }catch(e){ out.innerHTML = '<span class="err">' + e.message + '</span>'; }
+}
+function chemCell(){
+  const c = document.getElementById('cell-cathode').value;
+  const a = document.getElementById('cell-anode').value;
+  const n = parseFloat(document.getElementById('cell-n').value);
+  const lnq = parseFloat(document.getElementById('cell-lnq').value || '0');
+  const out = document.getElementById('cell-out');
+  const r = Chem.cell(c, a, n, {lnQ: lnq});
+  if(!r){ out.innerHTML = '选两极'; return; }
+  out.innerHTML = '<div><b>E°(正) − E°(负)</b> = ' + r.cathode.E.toFixed(4) + ' − (' + r.anode.E.toFixed(4) + ') = <b>' + r.E0.toFixed(4) + ' V</b></div>' +
+    '<div>用 n = ' + r.n + '，lnQ = ' + lnq + ' 时 <b>E = ' + r.E.toFixed(4) + ' V</b></div>' +
+    '<div>Δ<sub>r</sub>G<sub>m</sub> = −nFE = <b>' + r.dG.toFixed(2) + ' kJ/mol</b>' + (r.dG < 0 ? '（自发）' : '（非自发）') + '</div>' +
+    '<div>lg K° = nE°/0.0592 ≈ <b>' + r.logK.toFixed(2) + '</b></div>' +
+    '<div class="hint">正极（阴极）发生还原，负极（阳极）发生氧化；电子从负极经外电路流向正极。</div>';
+}
+
+/* ---------- 化学计算器 ---------- */
+function cVal(id){ return parseFloat(document.getElementById(id).value); }
+function cShow(html){ document.getElementById('calc-out').innerHTML = html; }
+function calcConc(){
+  const rho=cVal('c-rho'), w=cVal('c-w'), M=cVal('c-m');
+  if(![rho,w,M].every(isFinite)){ cShow('三个都填。'); return; }
+  cShow('c = 1000 × ' + rho + ' × ' + w + ' / ' + M + ' = <b>' + (1000*rho*w/M).toFixed(4) + ' mol/L</b>');
+}
+function calcDil(){
+  const c1=cVal('d-c1'), v1=cVal('d-v1'), c2=cVal('d-c2'), v2=cVal('d-v2');
+  const vals=[c1,v1,c2,v2]; const miss = vals.filter(v=>!isFinite(v)).length;
+  if(miss !== 1){ cShow('四格里空且只空一格（浓度体积用同一单位）。'); return; }
+  let out;
+  if(!isFinite(v2)) out = 'V₂ = C₁V₁/C₂ = ' + (c1*v1/c2).toFixed(4);
+  else if(!isFinite(c2)) out = 'C₂ = C₁V₁/V₂ = ' + (c1*v1/v2).toFixed(4);
+  else if(!isFinite(v1)) out = 'V₁ = C₂V₂/C₁ = ' + (c2*v2/c1).toFixed(4);
+  else out = 'C₁ = C₂V₂/V₁ = ' + (c2*v2/v1).toFixed(4);
+  cShow(out);
+}
+function calcTit(){
+  const c=cVal('t-c'), v=cVal('t-v'), vn=cVal('t-vn');
+  if(![c,v,vn].every(isFinite)){ cShow('三个都填。'); return; }
+  cShow('c(NaOH) = c(HCl)·V(HCl)/V(NaOH) = ' + c + ' × ' + v + ' / ' + vn + ' = <b>' + (c*v/vn).toFixed(4) + ' mol/L</b>');
+}
+function calcKHP(){
+  const m=cVal('k-m'), v=cVal('k-v');
+  if(![m,v].every(isFinite)){ cShow('两个都填。'); return; }
+  cShow('c(NaOH) = 1000 × ' + m + ' / (204.2 × ' + v + ') = <b>' + (1000*m/(204.2*v)).toFixed(4) + ' mol/L</b>');
+}
+function calcVessel(){
+  const v=cVal('v-v'), t=cVal('v-t');
+  if(![v,t].every(isFinite)){ cShow('两个都填。'); return; }
+  const tab = [[0,1.6],[5,1.4],[10,1.2],[15,0.8],[20,0.0],[25,-1.0],[30,-2.1]];
+  if(t<0 || t>30){ cShow('表只到 0～30℃。'); return; }
+  let d;
+  for(let i=0;i<tab.length-1;i++){
+    if(t>=tab[i][0] && t<=tab[i+1][0]){
+      const k = (t-tab[i][0])/(tab[i+1][0]-tab[i][0]);
+      d = tab[i][1] + k*(tab[i+1][1]-tab[i][1]);
+      break;
+    }
+  }
+  const V20 = v + v*d/1000;
+  cShow('Δ(' + t + '℃) ≈ ' + d.toFixed(3) + ' mL/L → V₂₀ = ' + v + ' + ' + v + '×' + d.toFixed(3) + '/1000 = <b>' + V20.toFixed(3) + ' mL</b>');
+}
+
+/* ---------- 课后习题 ---------- */
+const CHEMQ = [
+  { q:'5. 将 0.10 mol·L⁻¹ ZnCl₂ 溶液与 1.0 mol·L⁻¹ NH₃ 溶液等体积混合，求此溶液中 [Zn(NH₃)₄]²⁺、Zn²⁺ 和 NH₃ 的浓度。',
+    a:'0.050 mol·L⁻¹、2.1×10⁻⁹ mol·L⁻¹、0.30 mol·L⁻¹（等体积混合后浓度减半，Zn 几乎全配位）' },
+  { q:'6. 0.10 mol·L⁻¹ 的 [Ag(NH₃)₂]⁺ 溶液中含 1.0 mol·L⁻¹ 过量氨水，Ag⁺ 为多少？0.10 mol·L⁻¹ 的 [Ag(CN)₂]⁻ 溶液中含 1.0 mol·L⁻¹ 过量 KCN，Ag⁺ 又为多少？',
+    a:'9.1×10⁻⁹ mol·L⁻¹；7.7×10⁻²³ mol·L⁻¹。结论：K稳([Ag(CN)₂]⁻) ≫ K稳([Ag(NH₃)₂]⁺)，CN⁻ 配位能力强得多，Ag⁺ 被压得极低。' },
+  { q:'7. 一混合液含 0.050 mol·L⁻¹ 银氨配离子、0.050 mol·L⁻¹ Cl⁻ 和 4.0 mol·L⁻¹ 氨水。滴加 HNO₃ 至开始产生白色沉淀，求此时氨水浓度与 pH（忽略体积变化）。',
+    a:'约 1.1 mol·L⁻¹；pH ≈ 8.83。思路：AgCl 刚沉淀时 [Ag⁺]=Ksp/[Cl⁻]，再由 K稳 反推所需 [NH₃]。' },
+  { q:'8. 1 L 0.10 mol·L⁻¹ [Ag(NH₃)₂]⁺ 溶液中加入 0.20 mol KCN 晶体，求 [Ag(NH₃)₂]⁺、[Ag(CN)₂]⁻、NH₃、CN⁻ 的浓度（忽略体积变化）。',
+    a:'[Ag(NH₃)₂]⁺≈2.0×10⁻⁶、[Ag(CN)₂]⁻≈0.10、NH₃≈0.20、CN⁻≈4.0×10⁻⁶ mol·L⁻¹（配体交换，几乎全转为氰配离子）。' },
+  { q:'9. 1 L 0.10 mol·L⁻¹ 的 [Ag(NH₃)₂]⁺ 溶液中加入 7.46 g KCl，是否有 AgCl 沉淀产生？',
+    a:'有。KCl 7.46 g ≈ 0.10 mol，[Cl⁻]≈0.10 mol·L⁻¹，算得 [Ag⁺]·[Cl⁻] > Ksp(AgCl)。' },
+  { q:'10. 1 L 1.0 mol·L⁻¹ AgNO₃ 溶液中，若加入 0.020 mol KBr 而不致析出 AgBr 沉淀，至少需加入固体 Na₂S₂O₃ 多少克？',
+    a:'约 321.9 g。思路：用 [Ag(S₂O₃)₂]³⁻ 把游离 Ag⁺ 压到 Ksp(AgBr)/[Br⁻] 以下。' },
+  { q:'11. 1 L 溶液含 0.10 mol·L⁻¹ NH₃、0.10 mol·L⁻¹ NH₄Cl 和 0.0010 mol·L⁻¹ [Zn(NH₃)₄]²⁺。是否生成 Zn(OH)₂ 沉淀？再加入 0.010 mol Na₂S 固体（体积不变）有无 ZnS 沉淀？',
+    a:'前者无；后者有。氨缓冲把 OH⁻ 压得低，Zn(OH)₂ 不沉淀；S²⁻ 使 [Zn²⁺][S²⁻] 远超 Ksp(ZnS)。' },
+  { q:'12. [Co(en)₃]³⁺ 中心离子的电荷数、配位数、螯合比各是多少？有几个几元环？',
+    a:'中心离子电荷 +3；配位数 6（3 个双齿 en）；螯合比 1:3；3 个五元环。' },
+  { q:'13. 已知 [Zn(CN)₄]²⁻ 的 K稳=5.0×10¹⁶，Zn²⁺ 与 CN⁻ 的标准生成自由能分别为 −147.06 和 172.4 kJ·mol⁻¹，求 [Zn(CN)₄]²⁻ 的 ΔfG°(298 K)。',
+    a:'≈ −447.2 kJ·mol⁻¹。用 ΔrG°=−RT ln K稳，再按生成自由能的关系倒推。' },
+  { q:'14(1) 配体与配离子相对浓度均为 1 时，Zn²⁺ 浓度最小的是？ A.[Zn(NH₃)₄]²⁺ B.[Zn(CN)₄]²⁻ C.[Zn(OH)₄]²⁻ D.[Zn(en)₂]²⁺',
+    a:'B（K稳 最大的把游离 Zn²⁺ 压得最低）。' },
+  { q:'14(2) 能作为螯合剂的是？ A.NO—OH  B.(CH₃)₂N—NH₂  C.CNS⁻  D.H₂N—CH₂—CH₂—CH₂—NH₂',
+    a:'D（两个给体原子隔三个碳，能成稳定的五/六元环）。' },
+  { q:'14(3) 测得 [Co(NH₃)₆]³⁺ 的磁矩 μ=0.0 B.M.，Co³⁺ 的杂化类型是？ A.sp³ B.dsp² C.d²sp³ D.sp³d²',
+    a:'C（无未成对电子，内轨型 d²sp³，八面体）。' },
+  { q:'14(4) 具有顺磁性的是？ A.[Zn(NH₃)₄]²⁺ B.[Cu(NH₃)₄]²⁺ C.[Ag(NH₃)₂]⁺ D.[Fe(CN)₆]⁴⁻',
+    a:'B（Cu²⁺ 为 d⁹，有一个未成对电子；其余 d⁰/d¹⁰/低自旋 d⁶ 均无）。' },
+  { q:'第1章·2 把 30.0 g 乙醇溶于 50.0 g CCl₄，得密度 1.28 g/mL 的溶液。求：(1)乙醇质量分数 (2)物质的量浓度 (3)质量摩尔浓度 (4)摩尔分数。',
+    a:'0.38；10.4 mol/L；13.0 mol/kg；0.66。' },
+  { q:'第1章·15 为防止水箱结冰，需使凝固点降到 −3.15℃，100 g 水中应加入多少甘油（M=92）？',
+    a:'16 g。ΔT_f = K_f·b，K_f(水)=1.86 K·kg/mol。' },
+  { q:'第1章·17 树干汁液上升由渗透压引起。设汁液浓度 0.20 mol/L，半透膜外非电解质浓度 0.02 mol/L。估算 25℃ 时汁液产生的渗透压及能上升多高。',
+    a:'446 kPa；45.5 m。' },
+  { q:'第1章·19 阿拉伯胶提取的有机物含 C 40.0%、H 6.7%、O 53.3%。0.650 g 溶于 27.8 g 联苯，凝固点降低 1.56℃（K_f=8.00 K·kg/mol）。求摩尔质量并确定分子式。',
+    a:'M ≈ 120 g/mol；最简式 CH₂O，分子式 C₄H₈O₄。' },
+  { q:'第1章·23 等体积混合 0.008 mol/L AgNO₃ 与 0.003 mol/L K₂CrO₄ 制得 Ag₂CrO₄ 溶胶，写胶团结构，并指出稳定剂。',
+    a:'[(Ag₂CrO₄)_m·nCrO₄²⁻·(2n−x)K⁺]^{x−}·xK⁺；稳定剂是过量的 K₂CrO₄，胶粒带负电。' },
+  { q:'第2章·7 已知：①CH₃COOH(l)+2O₂(g)=2CO₂(g)+2H₂O(l) Δ_rH°=−870.3；②C(石墨)+O₂=CO₂ Δ_rH°=−393.5；③H₂+½O₂=H₂O(l) Δ_rH°=−285.8（kJ/mol）。求 2C(石墨)+2H₂+O₂→CH₃COOH(l) 的 Δ_rH°。',
+    a:'−488.3 kJ/mol（盖斯定律：②×2+③×2−①）。' },
+  { q:'第2章·13 糖代谢总反应：C₁₂H₂₂O₁₁(s)+12O₂(g)=12CO₂(g)+11H₂O(l)，Δ_cH°=−2221 kJ/mol。(1) 若只有 30% 自由能转为非体积功，1 g 糖在 37℃ 可提供多少 kJ 非体积功？(2) 75 kg 运动员需多少克糖才能获得登上 2.0 km 高山的能量？',
+    a:'(1) 5.09 kJ/g；(2) 289 g。' },
+  { q:'第2章·14 光合作用：6CO₂+6H₂O→C₆H₁₂O₆+6O₂ Δ_rG°=2870 kJ/mol；深海细菌：24H₂S+12O₂=24H₂O+24S Δ_rG°=−4885.7 kJ/mol。求 24H₂S(g)+6CO₂(g)+6O₂(g)=C₆H₁₂O₆(aq)+18H₂O(l)+24S(s) 的 Δ_rG°。',
+    a:'−2016 kJ/mol。' },
+  { q:'第2章·15 甲醇合成 CO(g)+2H₂(g)=CH₃OH(l)，用附录数据算 Δ_rH°、Δ_rS°、Δ_rG°(298 K)，并估算转向温度。',
+    a:'−128.6 kJ/mol；−332.2 J·K⁻¹·mol⁻¹；−29.55 kJ/mol（298 K 自发）；转向温度约 387.1 K。' },
+  { q:'第3章·2 660 K 时 2NO+O₂=2NO₂，实验数据：(c(NO), c(O₂), v) = (0.10,0.10,0.030)、(0.10,0.20,0.060)、(0.20,0.20,0.240)（mol/L、mol·L⁻¹·s⁻¹）。(1)写速率方程并指出级数 (2)求 k (3)算 c(NO)=c(O₂)=0.15 mol/L 时的 v。',
+    a:'(1) v=k·c²(NO)·c(O₂)，三级；(2) k=30 L²·mol⁻²·s⁻¹；(3) v≈0.101 mol·L⁻¹·s⁻¹。' },
+  { q:'第3章·3 乙醛分解：催化 Ea=136 kJ/mol，非催化 Ea=190 kJ/mol，指前因子近似相等，300 K 时催化反应速率是非催化的多少倍？',
+    a:'约 2.5×10⁹ 倍（Ea 差 54 kJ/mol）。' },
+  { q:'第3章·6 已知 C₂H₅Br=C₂H₄+HBr，650 K 时 k=2.0×10⁻³ s⁻¹，Ea=225 kJ/mol，求 700 K 时的 k。',
+    a:'3.9×10⁻² s⁻¹。' },
+  { q:'第3章·9 反应 2NO(g)+Br₂(g)=2NOBr(g)，机理：①NO+Br₂→NOBr₂（慢）；②NOBr₂+NO→2NOBr（快）。容器容积缩小为原来的 1/2，反应速率增加多少倍？',
+    a:'4 倍（慢步为决速步，v∝c(NO)c(Br₂)，浓度都变 2 倍）。' },
+  { q:'第3章·14 已知 Ka(HAc)=1.76×10⁻⁵，Kb(NH₃·H₂O)=1.77×10⁻⁵，Kw=1.0×10⁻¹⁴。求 NH₃·H₂O+HAc ⇌ NH₄⁺+Ac⁻ 的标准平衡常数。',
+    a:'K = Ka·Kb/Kw ≈ 3.1×10⁵。' },
+  { q:'第6章·1 计算 pH=5.00 时，0.10 mol/L HAc 溶液中各型体的分布系数及平衡浓度。',
+    a:'δ(HAc)=0.36，δ(Ac⁻)=0.64；c(HAc)=0.036，c(Ac⁻)=0.064 mol/L。' },
+  { q:'第6章·4 取 50 mL 0.10 mol/L 某一元弱酸溶液，与 20 mL 0.10 mol/L NaOH 溶液混合，稀释到 100 mL，测得 pH=5.25，求此一元弱酸的 K_a。',
+    a:'K_a ≈ 3.7×10⁻⁵。' },
+  { q:'第6章·6 把 75.0 mL 0.1 mol/L NaOH 溶液和 50.0 mL 0.2 mol/L NH₄Cl 溶液混合，计算此溶液的 pH。',
+    a:'9.73（剩余 NH₄⁺ 与生成 NH₃ 组成缓冲对）。' },
+  { q:'第6章·8 抗疟药喹啉（C₉H₇N）是二元弱碱，pK_b1=6.0、pK_b2=9.8，常温水中溶解度 1.00 g/(1 900 mL)，求饱和溶液 pH。',
+    a:'9.6。' },
+  { q:'第6章·9 毒叶木含氟乙酸 CH₂FCOOH，0.318 mol/L 时 pH=1.56，求 K_a。',
+    a:'2.6×10⁻³。' },
+  { q:'第8章·1 已知 25℃ 时 PbI₂ 在纯水中的溶解度为 1.29×10⁻³ mol/L，求 PbI₂ 的溶度积。',
+    a:'8.59×10⁻⁹（Ksp = s·(2s)² = 4s³）。' },
+  { q:'第8章·3 AgIO₃ 和 Ag₂CrO₄ 的溶度积分别为 9.20×10⁻⁹ 和 1.12×10⁻¹²。(1) 哪种物质在水中溶解度大？(2) 哪种在 0.0100 mol/L AgNO₃ 溶液中溶解度大？',
+    a:'(1) AgIO₃；(2) 也是 AgIO₃（同浓度的同离子效应下，Ksp 大的更难被压低）。' },
+  { q:'第8章·6 某溶液含 Cl⁻ 和 I⁻ 各 0.10 mol/L，已知 Ksp(AgCl)=1.77×10⁻¹⁰、Ksp(AgI)=8.51×10⁻¹⁷，计算说明能否用 AgNO₃ 将 Cl⁻ 和 I⁻ 定量分离。',
+    a:'可以。AgI 先沉淀（溶解度小得多），I⁻ 基本沉淀完全时 AgCl 还未开始析出。' },
+  { q:'第8章·7 将 5.0×10⁻³ L 0.20 mol/L MgCl₂ 溶液与 5.0×10⁻³ L 0.10 mol/L NH₃·H₂O 溶液混合，有无 Mg(OH)₂ 沉淀产生？为使溶液不析出 Mg(OH)₂，至少要加入多少克 NH₄Cl 固体（忽略体积变化）？',
+    a:'有沉淀产生；至少约 0.063 g NH₄Cl。' },
+  { q:'第8章·8 痛风：37℃ NaUr 溶解度 8.0 mmol/L，[Na⁺] 恒为 130 mmol/L。(1) 最多允许 [Ur⁻] 多少？(2) 尿酸离解 HUr⇌H⁺+Ur⁻，37℃ pKa(HUr)=5.4，血清 pH=7.4，由(1)求血清 [HUr]。(3) 37℃ 尿酸在水中溶解度 0.5 mmol/L，尿中总浓度 2.0 mmol/L，求尿酸析出时尿液 pH。',
+    a:'(1) 4.9×10⁻⁴ mol/L；(2) 4.9×10⁻⁶ mol/L；(3) pH≈5.88。' },
+  { q:'第8章·10 雨水 pH≈5.6，酸雨 pH 4.2。计算 CaCO₃ 分别在 pH 5.6 和 4.2 酸雨中的溶解度，反应 CaCO₃+H⁺⇌HCO₃⁻+Ca²⁺。',
+    a:'0.015 mol/L 和 0.075 mol/L。' },
+  { q:'第12章·10 过量纯铁屑放入 0.050 mol/L Cd²⁺ 溶液中反应至平衡，Cd²⁺ 浓度是多少？已知 φ°(Fe²⁺/Fe)=−0.499 V，φ°(Cd²⁺/Cd)=−0.403 V。',
+    a:'2.87×10⁻⁵ mol/L。' },
+  { q:'第12章·11 如果原电池 E=0.50 V：(−)Pt|H₂(100 kPa)|H⁺(c)‖Cu²⁺(1.0 mol/L)|Cu(+)，[H⁺] 是多少？',
+    a:'2.0×10⁻³ mol/L。' },
+  { q:'第12章·12 测得电池在 298.15 K 时 E=0.17 V：(−)Pt|H₂(100 kPa)|HAc(0.1 mol/L)‖标准氢电极(+)，求 HAc 解离常数。',
+    a:'K°(HAc)=1.8×10⁻⁵。' },
+  { q:'第12章·14 溴元素标准电势图（φ°/V）：BrO₃⁻ —?— BrO⁻ —?— ½Br₂ —1.065— Br⁻，已知 φ(BrO₃⁻/Br₂)=0.61、φ(BrO⁻/Br₂)=0.70。(1) 求 φ(BrO⁻/Br₂) 和 φ(BrO₃⁻/BrO⁻)；(2) 判断 BrO⁻ 能否歧化，能则写方程。',
+    a:'(1) φ(BrO⁻/Br₂)=0.335 V，φ(BrO₃⁻/BrO⁻)=0.565 V；(2) 左高右低（0.565 > 0.335），BrO⁻ 不能稳定存在，会歧化：3BrO⁻ = BrO₃⁻ + 2Br⁻。' }
+];
+function quizInit(){
+  const box = document.getElementById('quiz-box');
+  CHEMQ.forEach((it, i)=>{
+    const d = document.createElement('details');
+    d.style.background = '#fff';
+    d.style.border = '1px solid var(--line)';
+    d.style.borderRadius = '10px';
+    d.style.padding = '8px 12px';
+    d.style.marginBottom = '8px';
+    d.innerHTML = '<summary style="cursor:pointer;color:var(--ink);font-size:14px">' + it.q + '</summary>' +
+      '<div style="margin-top:6px;font-size:14px;line-height:1.8;color:var(--accent2)">' + it.a + '</div>';
+    box.appendChild(d);
+  });
+}
+
+/* ---------- 三维曲面 ---------- */
+let sc3 = { ast:null, src:'x^2+y^2', yaw:-0.7, pitch:0.55, dist:2.6, g:null };
+const cv3 = document.getElementById('cv3');
+const ctx3 = cv3.getContext('2d');
+function setExpr3(t){ document.getElementById('expr3d').value = t; plot3D(); }
+function reset3D(){ sc3.yaw=-0.7; sc3.pitch=0.55; sc3.dist=2.6; plot3D(); }
+function resize3(){
+  const r = cv3.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  cv3.width = Math.round(r.width*dpr); cv3.height = Math.round(r.height*dpr);
+  ctx3.setTransform(dpr,0,0,dpr,0,0);
+  return {w:r.width, h:r.height};
+}
+function readNum3(id, def){
+  const v = parseFloat(String(document.getElementById(id).value).trim());
+  return isFinite(v) ? v : def;
+}
+function buildGrid3(){
+  const ax = readNum3('x3a',-3), bx = readNum3('x3b',3), ay = readNum3('y3a',-3), by = readNum3('y3b',3);
+  let N = parseInt(document.getElementById('res3').value,10); if(!isFinite(N)) N = 30;
+  if(!(bx>ax) || !(by>ay)) throw new Error('范围要满足 x 下限 < 上限、y 下限 < 上限');
+  const ast = sc3.ast;
+  const f = (x,y)=>{ const v = evalAst(ast,{x,y}); return (typeof v==='number' && isFinite(v)) ? v : NaN; };
+  const xs=[], ys=[], zz=[];
+  for(let i=0;i<=N;i++) xs.push(ax + (bx-ax)*i/N);
+  for(let j=0;j<=N;j++) ys.push(ay + (by-ay)*j/N);
+  let zlo=Infinity, zhi=-Infinity, cnt=0;
+  for(let i=0;i<=N;i++){
+    zz.push([]);
+    for(let j=0;j<=N;j++){
+      const z = f(xs[i], ys[j]); zz[i].push(z);
+      if(isFinite(z)){ cnt++; if(z<zlo) zlo=z; if(z>zhi) zhi=z; }
+    }
+  }
+  if(cnt===0) throw new Error('这个式子在给定范围内没有可画的点（比如 sqrt 里面是负数），换个范围或换个式子试试');
+  return {N, xs, ys, zz, zlo, zhi, ax, bx, ay, by};
+}
+function plot3D(){
+  const errBox = document.getElementById('err3'); if(errBox) errBox.textContent = '';
+  try{
+    const src = (document.getElementById('expr3d').value || '').trim() || 'x^2+y^2';
+    sc3.ast = parseExpr(src, {allowY:true});
+    sc3.src = src;
+    sc3.g = buildGrid3();
+    draw3();
+    updateAnalysis3();
+  }catch(e){
+    if(errBox) errBox.textContent = e.message;
+  }
+}
+function draw3(){
+  const {w,h} = resize3();
+  ctx3.clearRect(0,0,w,h); ctx3.fillStyle='#fff'; ctx3.fillRect(0,0,w,h);
+  const g = sc3.g; if(!g || w<10 || h<10) return;
+  const N = g.N;
+  const cx = (g.ax+g.bx)/2, cy=(g.ay+g.by)/2;
+  const sx = (g.bx-g.ax)||1, sy=(g.by-g.ay)||1;
+  const sz = Math.max(1e-9, g.zhi-g.zlo); const zc=(g.zhi+g.zlo)/2;
+  const span = Math.max(sx, sy, sz) || 1;
+  const yaw=sc3.yaw, pitch=sc3.pitch;
+  const cyaw=Math.cos(yaw), syaw=Math.sin(yaw), cp=Math.cos(pitch), sp=Math.sin(pitch);
+  const dist = sc3.dist;
+  const fpx = 0.34*Math.min(w,h);
+  function proj(x,y,z){
+    const px = (x-cx)/span*2, py=(y-cy)/span*2, pz=(z-zc)/span*2;
+    const rx = px*cyaw - py*syaw;
+    const ry = px*syaw + py*cyaw;
+    const up = pz*cp - ry*sp;
+    const depth = ry*cp + pz*sp;
+    const k = dist/(dist - depth*0.65);
+    return {x: w/2 + rx*fpx*k, y: h/2 - up*fpx*k, depth, up};
+  }
+  // 坐标轴
+  ctx3.strokeStyle = '#b7ad9b'; ctx3.lineWidth = 1.2;
+  function axisLine(p,q){
+    const a=proj(p[0],p[1],p[2]), b=proj(q[0],q[1],q[2]);
+    ctx3.beginPath(); ctx3.moveTo(a.x,a.y); ctx3.lineTo(b.x,b.y); ctx3.stroke();
+  }
+  axisLine([g.ax,cy,zc],[g.bx,cy,zc]);
+  axisLine([cx,g.ay,zc],[cx,g.by,zc]);
+  axisLine([cx,cy,g.zlo],[cx,cy,g.zhi]);
+  ctx3.fillStyle = '#8a8172'; ctx3.font = '12px system-ui'; ctx3.textAlign='center'; ctx3.textBaseline='middle';
+  let lab = proj(g.bx, cy, zc); ctx3.fillText('x', lab.x+8, lab.y);
+  lab = proj(cx, g.by, zc); ctx3.fillText('y', lab.x+8, lab.y);
+  lab = proj(cx, cy, g.zhi); ctx3.fillText('z', lab.x+8, lab.y);
+  // 面片
+  const quads = [];
+  const Lx=0.5, Ly=-0.7, Lz=0.6, Ln=Math.hypot(Lx,Ly,Lz);
+  for(let i=0;i<N;i++){
+    for(let j=0;j<N;j++){
+      const z00=g.zz[i][j], z10=g.zz[i+1][j], z01=g.zz[i][j+1], z11=g.zz[i+1][j+1];
+      if(!isFinite(z00)||!isFinite(z10)||!isFinite(z01)||!isFinite(z11)) continue;
+      const x0=g.xs[i], x1=g.xs[i+1], y0=g.ys[j], y1=g.ys[j+1];
+      const p1=proj(x0,y0,z00), p2=proj(x1,y0,z10), p3=proj(x1,y1,z11), p4=proj(x0,y1,z01);
+      const zavg=(z00+z10+z01+z11)/4;
+      // 法向（用对角叉积近似）
+      const ux=x1-x0, uy=0, uz=(z10-z00);
+      const vx=0, vy=y1-y0, vz=(z01-z00);
+      let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+      const nn=Math.hypot(nx,ny,nz)||1; nx/=nn; ny/=nn; nz/=nn;
+      if(nz<0){ nx=-nx; ny=-ny; nz=-nz; }
+      const shade = 0.45 + 0.55*Math.abs((nx*Lx+ny*Ly+nz*Lz)/Ln);
+      const t = Math.max(0, Math.min(1, (zavg-g.zlo)/sz));
+      const hue = 220 - 200*t;
+      quads.push({p:[p1,p2,p3,p4], depth:(p1.depth+p2.depth+p3.depth+p4.depth)/4, fill:'hsl('+hue.toFixed(0)+',70%,'+(28+36*shade).toFixed(0)+'%)'});
+    }
+  }
+  quads.sort((a,b)=>a.depth-b.depth);
+  const showMesh = document.getElementById('mesh3') && document.getElementById('mesh3').checked;
+  for(const q of quads){
+    ctx3.beginPath();
+    ctx3.moveTo(q.p[0].x,q.p[0].y);
+    for(let k=1;k<4;k++) ctx3.lineTo(q.p[k].x,q.p[k].y);
+    ctx3.closePath();
+    ctx3.fillStyle = q.fill; ctx3.fill();
+    if(showMesh){ ctx3.strokeStyle='rgba(60,50,40,0.18)'; ctx3.lineWidth=0.6; ctx3.stroke(); }
+  }
+  const ro = document.getElementById('readout3');
+  if(ro) ro.textContent = 'z = ' + pretty(sc3.src) + '   z ∈ [' + fmt(g.zlo) + ', ' + fmt(g.zhi) + ']';
+  window.__w3 = w; window.__h3 = h;
+}
+function updateAnalysis3(){
+  const box = document.getElementById('analysis3'); if(!box) return;
+  const g = sc3.g; if(!g) return;
+  box.innerHTML = '<b>曲面</b> z = ' + pretty(sc3.src) +
+    '<br><b>定义域</b> x ∈ [' + fmt(g.ax) + ', ' + fmt(g.bx) + ']，y ∈ [' + fmt(g.ay) + ', ' + fmt(g.by) + ']' +
+    '<br><b>高度范围</b> z ∈ [' + fmt(g.zlo) + ', ' + fmt(g.zhi) + ']（采样点上的最小/最大值）';
+}
+function calcDblInt(){
+  const box = document.getElementById('dblint-out'); if(!box) return;
+  try{
+    const src = (document.getElementById('int3expr').value || '').trim();
+    if(!src) throw new Error('先写一个被积函数，比如 x^2+y^2');
+    const ast = parseExpr(src, {allowY:true});
+    const ax=readNum3('x3a',-3), bx=readNum3('x3b',3), ay=readNum3('y3a',-3), by=readNum3('y3b',3);
+    if(!(bx>ax) || !(by>ay)) throw new Error('范围要满足下限 < 上限');
+    const n = 40;
+    const hx=(bx-ax)/n, hy=(by-ay)/n;
+    let sum=0, bad=0;
+    const f=(x,y)=>{ const v=evalAst(ast,{x,y}); return isFinite(v)?v:NaN; };
+    for(let i=0;i<=n;i++){
+      const wi=(i===0||i===n)?1:(i%2?4:2);
+      for(let j=0;j<=n;j++){
+        const wj=(j===0||j===n)?1:(j%2?4:2);
+        const v=f(ax+i*hx, ay+j*hy);
+        if(isFinite(v)) sum += wi*wj*v; else bad++;
+      }
+    }
+    const val = sum*hx*hy/9;
+    box.innerHTML = '<b>∬<sub>D</sub> f(x,y) dx dy ≈ ' + fmt(val) + '</b>' +
+      '<br>区域 D：x ∈ [' + fmt(ax) + ', ' + fmt(bx) + ']，y ∈ [' + fmt(ay) + ', ' + fmt(by) + ']' +
+      (bad ? '<br><span style="color:#c0392b">有 ' + bad + ' 个采样点算出 NaN（定义域外），结果可能偏小，换个范围或检查式子</span>' : '') +
+      '<br><span style="color:var(--muted)">复化辛普森公式 n=40；数值解，和解析结果对照着看。</span>';
+  }catch(e){
+    box.innerHTML = '<span style="color:#c0392b">' + e.message + '</span>';
+  }
+}
+let drag3 = null;
+cv3.addEventListener('pointerdown', e=>{ drag3={x:e.clientX, y:e.clientY}; try{ cv3.setPointerCapture(e.pointerId); }catch(_){} });
+cv3.addEventListener('pointermove', e=>{
+  if(!drag3) return;
+  sc3.yaw += (e.clientX - drag3.x)*0.01;
+  sc3.pitch = Math.max(0.05, Math.min(1.45, sc3.pitch + (e.clientY - drag3.y)*0.008));
+  drag3 = {x:e.clientX, y:e.clientY};
+  draw3();
+});
+cv3.addEventListener('pointerup', ()=>{ drag3=null; });
+cv3.addEventListener('pointercancel', ()=>{ drag3=null; });
+cv3.addEventListener('wheel', e=>{
+  e.preventDefault();
+  sc3.dist = Math.max(1.6, Math.min(6, sc3.dist * (e.deltaY>0 ? 1.08 : 0.92)));
+  draw3();
+}, {passive:false});
+cv3.addEventListener('dblclick', reset3D);
+document.getElementById('expr3d').addEventListener('keydown', e=>{ if(e.key==='Enter') plot3D(); });
+
+/* ---------- 意见箱 ---------- */
+function fbToggle(){
+  const p = document.getElementById('fb-panel');
+  p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
+  if(p.style.display === 'block'){ const t = document.getElementById('fb-text'); if(t) t.focus(); }
+}
+function fbSubmit(){
+  const el = document.getElementById('fb-text');
+  const byEl = document.getElementById('fb-by');
+  const msg = document.getElementById('fb-msg');
+  const text = (el.value || '').trim();
+  if(!text){ msg.style.color = '#c0392b'; msg.textContent = '先写点什么再投。'; return; }
+  msg.style.color = 'var(--muted)'; msg.textContent = '投递中…';
+  const full = text + ((byEl && byEl.value.trim()) ? ('\uff08' + byEl.value.trim() + '\uff09') : '');
+  const done = () => { msg.style.color = '#2a7f62'; msg.textContent = '已复制。去 QQ 发给 486 就行。'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(full).then(done).catch(() => {
+      el.select(); try { document.execCommand('copy'); done(); } catch(e) { msg.style.color = '#c0392b'; msg.textContent = '复制失败，手动选中复制一下。'; }
+    });
+  } else {
+    el.select(); try { document.execCommand('copy'); done(); } catch(e) { msg.style.color = '#c0392b'; msg.textContent = '复制失败，手动选中复制一下。'; }
+  }
+}
+
+/* ---------- 启动 ---------- */
+window.addEventListener('resize', ()=>{ redraw(); if(sc3.g) draw3(); });
+setTimeout(()=>{ document.getElementById('expr').value = 'x^3-3x'; addFn(); chemInit(); quizInit(); }, 50);
+</script>
+</body>
+</html>
