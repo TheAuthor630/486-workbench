@@ -858,12 +858,17 @@ function ocrUse(){
     } else if(!/y/.test(expr)){
       try{
         const ast = parseExpr(expr); const f = x=>evalAst(ast, x);
+        let cval = NaN; try{ cval = evalAst(ast, NaN); }catch(e){}
+        if(Number.isFinite(cval)){
+          ans = pretty(expr) + ' = ' + fmt(cval) + '（普通数值运算）';
+        } else {
         const an = analyze(f);
         const parts = ['f(x) = ' + pretty(expr)];
         try{ parts.push('f′(x) = ' + pretty(exprToDerivStr(expr))); }catch(e){}
         if(an.roots.length) parts.push('零点 x ≈ ' + an.roots.slice(0,6).map(fmt).join('、'));
         if(an.extrema.length) parts.push('极值：' + an.extrema.slice(0,4).map(e => (e.kind==='max'?'极大':'极小') + '(' + fmt(e.x) + ', ' + fmt(e.y) + ')').join('；'));
         ans = parts.join('\n');
+        }
       }catch(e){}
     }
     if(/y/.test(expr)){
