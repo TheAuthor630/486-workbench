@@ -1,0 +1,476 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>486 的化学实验室</title>
+<style>
+  :root{--bg:#0f1218;--panel:#171c26;--line:#252d3a;--text:#e6edf5;--dim:#8b97a8;--accent:#ff9b4a;}
+  *{box-sizing:border-box}
+  body{margin:0;background:#0f1218;color:var(--text);font-family:-apple-system,"Microsoft YaHei",system-ui,sans-serif}
+  header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;color:var(--accent)}
+  header .sub{font-size:12px;color:var(--dim)}
+  header a{color:var(--accent);text-decoration:none;font-size:13px;margin-left:auto}
+  main{display:grid;grid-template-columns:250px 1fr 320px;gap:12px;padding:12px;max-width:1280px;margin:0 auto}
+  @media(max-width:980px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .card h2{font-size:13px;margin:0 0 8px;color:#ffd9b0;letter-spacing:.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1px solid var(--line);background:#111621;color:var(--text);border-radius:7px;padding:5px 8px;font-size:12px;cursor:pointer}
+  .chip:hover{border-color:#ff9b4a}
+  .chip.on{border-color:#ff9b4a;background:#2a1c10;color:#ffd9b0}
+  label.row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);margin:6px 0}
+  input[type=number]{width:70px;background:#111621;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:4px 6px}
+  .bench{margin-top:6px}
+  .benchgrid{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  .vessel{background:#10151e;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;cursor:crosshair;position:relative}
+  .vessel.sel{border-color:#ff9b4a}
+  .vessel canvas{display:block}
+  .vname{font-size:11px;color:var(--dim);margin-top:2px}
+  .vops{display:flex;gap:4px;justify-content:center;margin-top:4px;flex-wrap:wrap}
+  .vop{font-size:11px;padding:2px 6px;border-radius:5px;border:1px solid var(--line);background:#111621;color:#cfd8e6;cursor:pointer}
+  .vop.on{background:#3a1f0e;border-color:#ff9b4a;color:#ffd9b0}
+  .log{max-height:70vh;overflow:auto;font-size:13px;line-height:1.6}
+  .log .obs{padding:4px 0;border-bottom:1px dashed #232b38}
+  .log .eq{font-family:Consolas,monospace;color:#9fe3ff;font-size:12px}
+  .log .meta{color:#ffd9b0;font-size:12px;margin-top:4px}
+  .hint{font-size:11px;color:var(--dim);line-height:1.5;margin-top:6px}
+  .msg{font-size:12px;color:#ffb27a;min-height:18px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧪 486 的化学实验室</h1>
+  <span class="sub">按《无机及分析化学》实验二·三·四简化规则：颜色 / 沉淀 / 气泡 / 胶体</span>
+  <a href="index.html">← 回工作台</a>
+</header>
+<main>
+  <!-- 左：器材 + 试剂 -->
+  <section>
+    <div class="card">
+      <h2>实验器材</h2>
+      <div class="chips" id="tools"></div>
+      <label class="row"><input type="checkbox" id="drop"> 滴管（每次 1 mL，否则默认加 5 mL）</label>
+      <label class="row">加入体积 <input type="number" id="vol" value="5" min="1" max="50"> mL</label>
+      <label class="row">自定义浓度 <input type="number" id="conc" step="0.01" min="0" placeholder="默认"> mol/L</label>
+      <div class="hint">点器材再点瓶口/空白处添加；点试剂再点器皿加入。</div>
+      <div class="msg" id="msg"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h2>试剂架</h2>
+      <div class="chips" id="reagents"></div>
+    </div>
+  </section>
+
+  <!-- 中：实验台 -->
+  <section>
+    <div class="card bench">
+      <h2>实验台</h2>
+      <div class="benchgrid" id="bench"></div>
+      <div class="hint" id="benchhint">先拿一支试管或一个烧杯，再点试剂加入。</div>
+    </div>
+  </section>
+
+  <!-- 右：现象与方程式 -->
+  <section>
+    <div class="card">
+      <h2>现象 · 方程式 · 读数</h2>
+      <div class="log" id="log"><span class="obs" style="color:#8b97a8">还没有实验现象。</span></div>
+    </div>
+  </section>
+</main>
+
+<script src="chem.js"></script>
+<script>
+(function(){
+  'use strict';
+  const Chem = window.Chem;
+  if(!Chem){ document.getElementById('benchhint').textContent = '化学引擎没加载上，刷新试试。'; return; }
+  const R = {}; Chem.REAGENTS.forEach(r => R[r.id] = r);
+
+  const bench = document.getElementById('bench');
+  const benchhint = document.getElementById('benchhint');
+  const log = document.getElementById('log');
+  const msg = document.getElementById('msg');
+  const dropEl = document.getElementById('drop');
+  const volEl = document.getElementById('vol');
+  const concEl = document.getElementById('conc');
+
+  let seq = 1;
+  const vessels = [];
+  let selectedReagent = null;
+  let selectedVessel = null;
+
+  /* ---------------- 颜色解析 ---------------- */
+  const COLOR_RGB = {
+    '白色':[238,238,232], '浅黄色':[226,212,120], '黄色':[226,200,82], '棕黑色':[60,48,40],
+    '砖红色':[176,74,48], '红褐色':[150,60,30], '蓝色':[74,132,206], '浅绿色':[150,204,150],
+    '绿色':[80,168,110], '橙色':[236,140,60], '紫红色':[186,92,196], '紫色':[140,84,190],
+    '黑色':[34,34,34], '粉红色':[236,150,168], '浅蓝色':[130,180,230], '深蓝色':[40,70,180],
+    '血红色':[170,20,20], '棕黄色':[196,150,70], '乳白色':[240,240,232], '无色':[214,236,246],
+    '极浅粉色':[246,236,240], '灰绿':[130,150,130]
+  };
+  const COLOR_NAMES = Object.keys(COLOR_RGB).sort((a,b)=>b.length-a.length);
+
+  function rgbOf(colorText, fallback){
+    if(!colorText) return fallback || [214,236,246];
+    for(const n of COLOR_NAMES){ if(colorText.includes(n)) return COLOR_RGB[n].slice(); }
+    return fallback || [214,236,246];
+  }
+  function rgbCss(rgb, a){ return 'rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+(a==null?1:a)+')'; }
+
+  // 沉淀：名称 → 颜色（来自 Chem.PRECIPS）
+  const PPT_COLOR = {};
+  Chem.PRECIPS.forEach(p => { PPT_COLOR[p[4]] = p[5]; });
+  PPT_COLOR['Cu(s)'] = '红色';
+  PPT_COLOR['Cu'] = '红色';
+
+  function parseResult(res){
+    const obs = (res && res.obs) || [];
+    const eqs = (res && res.eqs) || [];
+    const joined = obs.join(' ') + ' ' + eqs.join(' ');
+    // 沉淀
+    const ppts = [];
+    for(const name in PPT_COLOR){
+      if(joined.includes(name) || joined.includes(name.replace('₂','2').replace('₃','3').replace('₄','4'))){
+        const cname = PPT_COLOR[name];
+        if(!ppts.some(p => p.name === name)) ppts.push({ name, color: cname, rgb: rgbOf(cname) });
+      }
+    }
+    // 气体
+    let gas = null;
+    const gasMap = [['CO₂','CO₂'], ['CO2','CO₂'], ['H₂S','H₂S'], ['H2S','H₂S'], ['NH₃↑','NH₃'], ['O₂','O₂'], ['O2','O₂'], ['H₂↑','H₂'], ['H2↑','H₂']];
+    for(const [k,v] of gasMap){ if(joined.includes(k)){ gas = v; break; } }
+    // 胶体 / 乳浊液
+    const isColloid = joined.includes('胶体') || joined.includes('丁达尔');
+    const isEmulsion = joined.includes('乳浊液') || joined.includes('乳化');
+    const solColorText = (res && res.color) || '';
+    const layers = (res && res.layers) || [];
+    const indicator = (res && res.indicator) || null;
+    let solRgb = rgbOf(solColorText);
+    if(indicator && indicator !== '无色' && !layers.length) solRgb = rgbOf(indicator, solRgb);
+    return { obs, eqs, ppts, gas, isColloid, isEmulsion, solColorText,
+             solRgb, pH: res ? res.pH : null, kind: res ? res.kind : '溶液', layers, indicator };
+  }
+
+  /* ---------------- 学情记录与日志 ---------------- */
+  let lastLogKey = '';
+  function pushLog(title, res){
+    const pr = parseResult(res);
+    const rows = [];
+    rows.push('<div style="color:#ffd9b0;font-size:12px;margin:6px 0 2px">▶ ' + title + '</div>');
+    pr.obs.forEach(o => rows.push('<div class="obs">' + o + '</div>'));
+    pr.eqs.forEach(e => rows.push('<div class="obs eq">' + e + '</div>'));
+    let meta = '读数：' + (pr.solColorText || '无色') + (pr.pH!=null ? ' ｜ pH≈' + pr.pH : '');
+    if(pr.ppts.length) meta += ' ｜ 沉淀：' + [...new Set(pr.ppts.map(p=>p.name+'('+p.color+')'))].join('、');
+    if(pr.isColloid) meta += ' ｜ 胶体';
+    if(pr.isEmulsion) meta += ' ｜ 乳浊液';
+    if(pr.layers.length) meta += ' ｜ 分层：' + pr.layers.map(l=>l.name + '(' + l.color + ')').join(' / ');
+    if(pr.indicator) meta += ' ｜ 指示剂：' + pr.indicator;
+    rows.push('<div class="meta">' + meta + '</div>');
+    if(log.dataset.empty !== '0'){ log.innerHTML = ''; log.dataset.empty = '0'; }
+    log.insertAdjacentHTML('beforeend', rows.join(''));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  /* ---------------- 器皿 ---------------- */
+  const VESSEL_DEF = {
+    tube: { name:'试管', w:90, h:150 },
+    beaker: { name:'烧杯', w:130, h:130 }
+  };
+
+  function addVessel(type){
+    if(vessels.length >= 8){ msg.textContent = '实验台放不下更多器皿了，先倒掉一个。'; return; }
+    const v = { id: seq++, type, items: [], heating: false, stirUntil: 0, sel: false,
+                res: null, pr: null, particles: [], bubbles: [], settling: 0 };
+    vessels.push(v);
+    renderBench();
+    benchhint.textContent = VESSEL_DEF[type].name + '已放好，点左侧试剂再加入。';
+    msg.textContent = '';
+  }
+
+  function addReagentTo(v, rid){
+    const r = R[rid]; if(!r) return;
+    if(r.solid || r.kind === 'metal'){ v.items.push({ id: rid, vol: 1, conc: 0 }); }
+    else {
+      const cus = (concEl.value !== '' && isFinite(Number(concEl.value))) ? Number(concEl.value) : null;
+      v.items.push({ id: rid, vol: Number(volEl.value) || 5, conc: (cus===null ? r.conc : cus) });
+    }
+    v.res = Chem.simulate(v.items, { heat: v.heating });
+    v.pr = parseResult(v.res);
+    // 新沉淀粒子
+    if(v.pr.ppts.length){
+      const rgb = v.pr.ppts[0].rgb;
+      for(let i=0;i<26;i++) v.particles.push({ x: 0.12+Math.random()*0.76, y: 0.1+Math.random()*0.45, vy: 0.0006+Math.random()*0.0014, r: 1.5+Math.random()*1.8, rgb });
+    }
+    // 气泡
+    if(v.pr.gas){
+      for(let i=0;i<26;i++) v.bubbles.push({ x: 0.15+Math.random()*0.7, y: 0.9+Math.random()*0.1, r: 1.5+Math.random()*2.2, vy: -0.002-Math.random()*0.003 });
+    }
+    const title = VESSEL_DEF[v.type].name + '#' + v.id + ' 加入 ' + r.name + ((r.solid||r.kind==='metal') ? '' : ' ' + (Number(volEl.value)||5) + ' mL');
+    pushLog(title, v.res);
+    if(v.pr.ppts.length) v.settling = 1;
+    msg.textContent = '';
+  }
+
+  function emptyVessel(v){
+    v.items = []; v.res = null; v.pr = null; v.particles = []; v.bubbles = []; v.settling = 0;
+    selectedVessel = null;
+    renderBench();
+    pushLog(VESSEL_DEF[v.type].name + '#' + v.id + ' 倒掉清空', { obs:['实验台已清空，器皿洗净备用。'], eqs:[], color:'无色', pH:null, kind:'溶液' });
+  }
+
+  function toggleHeat(v){
+    v.heating = !v.heating;
+    if(v.items.length){ v.res = Chem.simulate(v.items, { heat: v.heating }); v.pr = parseResult(v.res); pushLog(VESSEL_DEF[v.type].name + '#' + v.id + (v.heating?' 放上酒精灯加热':' 停止加热'), v.res); }
+    renderBench();
+  }
+
+  function filterVessel(v){
+    if(!v.items.length){ msg.textContent = '器皿是空的，没什么可过滤的。'; return; }
+    const before = v.pr ? v.pr.ppts.map(p=>p.name) : [];
+    // 过滤：去掉沉淀相关的观察项，只保留溶液部分
+    if(before.length){
+      pushLog(VESSEL_DEF[v.type].name + '#' + v.id + ' 过滤', { obs:['过滤：滤纸上留下 ' + [...new Set(before)].join('、') + ' 等沉淀（滤渣），滤液澄清。'], eqs:[], color:'无色', pH:null, kind:'溶液' });
+    } else {
+      pushLog(VESSEL_DEF[v.type].name + '#' + v.id + ' 过滤', { obs:['过滤：溶液澄清，滤纸上未见明显沉淀。'], eqs:[], color:'无色', pH:null, kind:'溶液' });
+    }
+    v.particles = []; v.settling = 0;
+  }
+
+  function testPH(v){
+    if(!v.res){ msg.textContent = '器皿里还没有溶液，先加点东西。'; return; }
+    const ph = v.res.pH;
+    if(ph === null || ph === undefined){ msg.textContent = '这个体系没法给出可靠 pH（比如是纯水或固液混合）。'; return; }
+    let paper;
+    if(ph < 3) paper = '红色';
+    else if(ph < 5) paper = '橙色';
+    else if(ph < 6) paper = '黄色';
+    else if(ph < 7.5) paper = (ph < 7 ? '黄绿色' : '绿色');
+    else if(ph < 9) paper = '蓝绿色';
+    else if(ph < 10.5) paper = '蓝色';
+    else paper = '蓝紫色';
+    pushLog(VESSEL_DEF[v.type].name + '#' + v.id + ' 用 pH 试纸测定',
+      { obs:['把 pH 试纸浸入溶液，取出与标准比色卡对照：试纸呈' + paper + '。'], eqs:[],
+        color:'试纸' + paper, pH: ph, kind:'溶液' });
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function renderBench(){
+    bench.innerHTML = '';
+    vessels.forEach(v => {
+      const def = VESSEL_DEF[v.type];
+      const wrap = document.createElement('div');
+      wrap.className = 'vessel' + (v.sel ? ' sel' : '');
+      const canvas = document.createElement('canvas');
+      canvas.width = def.w; canvas.height = def.h;
+      canvas.style.width = def.w + 'px'; canvas.style.height = def.h + 'px';
+      wrap.appendChild(canvas);
+      const nm = document.createElement('div'); nm.className = 'vname';
+      nm.textContent = def.name + ' #' + v.id + (v.heating ? ' 🔥' : '');
+      wrap.appendChild(nm);
+      const ops = document.createElement('div'); ops.className = 'vops';
+      const mkOp = (label, fn, on) => { const b = document.createElement('button'); b.className = 'vop' + (on?' on':''); b.textContent = label; b.onclick = (e)=>{ e.stopPropagation(); fn(); }; ops.appendChild(b); };
+      mkOp('🔥 加热', ()=>toggleHeat(v), v.heating);
+      mkOp('🥄 搅拌', ()=>{ v.stirUntil = performance.now()+900; });
+      mkOp('🫧 过滤', ()=>filterVessel(v));
+      mkOp('📄 pH试纸', ()=>testPH(v));
+      mkOp('🗑 倒掉', ()=>emptyVessel(v));
+      wrap.appendChild(ops);
+      wrap.onclick = ()=>{ 
+        selectedVessel = v.id;
+        vessels.forEach(x => x.sel = (x.id === v.id));
+        if(selectedReagent) addReagentTo(v, selectedReagent);
+        renderBench();
+      };
+      v.canvas = canvas; v.wrap = wrap;
+      bench.appendChild(wrap);
+      drawVessel(v, canvas);
+    });
+  }
+
+  function drawVessel(v, canvas){
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0,0,W,H);
+    const isTube = v.type === 'tube';
+    const bodyW = isTube ? W*0.52 : W*0.78;
+    const bodyH = isTube ? H*0.86 : H*0.72;
+    const bx = (W-bodyW)/2, by = isTube ? H*0.08 : H*0.2;
+
+    // 玻璃轮廓
+    ctx.save();
+    ctx.strokeStyle = 'rgba(190,215,240,0.75)'; ctx.lineWidth = 2;
+    if(isTube){
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx, by+bodyH-12);
+      ctx.quadraticCurveTo(bx, by+bodyH, W/2, by+bodyH);
+      ctx.quadraticCurveTo(bx+bodyW, by+bodyH, bx+bodyW, by+bodyH-12);
+      ctx.lineTo(bx+bodyW, by);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(200,225,250,0.05)'; ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(bx, by);
+      ctx.lineTo(bx, by+bodyH);
+      ctx.lineTo(bx+bodyW, by+bodyH);
+      ctx.lineTo(bx+bodyW, by);
+      ctx.stroke();
+      // 嘴
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx-7, by-6); ctx.stroke();
+      ctx.fillStyle = 'rgba(200,225,250,0.05)'; ctx.fill();
+    }
+    // 液面
+    const hasLiquid = v.items && v.items.length > 0;
+    const level = 0.45 + Math.min(0.35, (v.items||[]).reduce((s,it)=>s+(it.vol||0),0)/160);
+    const liqTop = by + bodyH*(1-level);
+    if(hasLiquid){
+      const pr = v.pr || parseResult(v.res);
+      let rgb = pr.solRgb || [214,236,246];
+      if(pr.isEmulsion) rgb = [240,240,232];
+      if(pr.isColloid) rgb = [150,68,36];
+      ctx.save();
+      if(isTube){
+        ctx.beginPath();
+        ctx.moveTo(bx+2, liqTop);
+        ctx.lineTo(bx+2, by+bodyH-13);
+        ctx.quadraticCurveTo(bx+2, by+bodyH-3, W/2, by+bodyH-3);
+        ctx.quadraticCurveTo(bx+bodyW-2, by+bodyH-3, bx+bodyW-2, by+bodyH-13);
+        ctx.lineTo(bx+bodyW-2, liqTop);
+        ctx.closePath();
+      } else {
+        ctx.beginPath(); ctx.rect(bx+2, liqTop, bodyW-4, by+bodyH-3-liqTop);
+      }
+      ctx.clip();
+      if(pr.layers && pr.layers.length === 2){
+        const mid = liqTop + (by+bodyH-3-liqTop)*0.5;
+        const bottomL = pr.layers.find(l=>l.pos==='bottom') || {};
+        const topL = pr.layers.find(l=>l.pos==='top') || {};
+        const gb = ctx.createLinearGradient(0,mid,0,by+bodyH);
+        gb.addColorStop(0, rgbCss(rgbOf(bottomL.color,[176,190,210]),0.62));
+        gb.addColorStop(1, rgbCss(rgbOf(bottomL.color,[176,190,210]),0.9));
+        ctx.fillStyle = gb; ctx.fillRect(bx, mid, bodyW, by+bodyH-mid);
+        const gt = ctx.createLinearGradient(0,liqTop,0,mid);
+        gt.addColorStop(0, rgbCss(rgbOf(topL.color,[205,228,245]),0.4));
+        gt.addColorStop(1, rgbCss(rgbOf(topL.color,[205,228,245]),0.68));
+        ctx.fillStyle = gt; ctx.fillRect(bx, liqTop, bodyW, mid-liqTop);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(bx+2, mid-1, bodyW-4, 2);
+      } else if(pr.isColloid){
+        const g = ctx.createLinearGradient(0,liqTop,0,by+bodyH);
+        g.addColorStop(0,'rgba(168,80,40,0.45)'); g.addColorStop(1,'rgba(110,40,18,0.55)');
+        ctx.fillStyle = g;
+        ctx.fillRect(bx, liqTop, bodyW, bodyH);
+      } else {
+        const g = ctx.createLinearGradient(0,liqTop,0,by+bodyH);
+        g.addColorStop(0, rgbCss(rgb,0.55)); g.addColorStop(1, rgbCss(rgb,0.8));
+        ctx.fillStyle = g;
+        ctx.fillRect(bx, liqTop, bodyW, bodyH);
+      }
+      // 沉淀颗粒
+      v.particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(bx + p.x*bodyW, liqTop + p.y*(by+bodyH-3-liqTop), p.r, 0, Math.PI*2);
+        ctx.fillStyle = rgbCss(p.rgb, 0.92); ctx.fill();
+      });
+      // 气泡
+      v.bubbles.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(bx + b.x*bodyW, liqTop + b.y*(by+bodyH-3-liqTop), b.r, 0, Math.PI*2);
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fill();
+      });
+      // 液面高光
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.fillRect(bx+2, liqTop, bodyW-4, 2);
+      ctx.restore();
+      // 沉淀堆积
+      if(v.particles.length){
+        v.particles.forEach(p => {
+          if(p.sed) {
+            ctx.beginPath();
+            ctx.arc(bx + p.x*bodyW, by+bodyH-6-p.h, p.r, 0, Math.PI*2);
+            ctx.fillStyle = rgbCss(p.rgb, 0.95); ctx.fill();
+          }
+        });
+      }
+    }
+    // 火焰
+    if(v.heating){
+      const fx = W/2, fy = H-6;
+      const flick = 0.7 + Math.sin(performance.now()/90)*0.3;
+      const g = ctx.createRadialGradient(fx, fy-8, 2, fx, fy-18, 26*flick);
+      g.addColorStop(0,'rgba(255,240,180,0.95)'); g.addColorStop(0.5,'rgba(255,150,40,0.75)'); g.addColorStop(1,'rgba(255,60,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(fx, fy-16, 12, 20*flick, 0, 0, Math.PI*2); ctx.fill();
+    }
+    // 搅拌动态高光
+    if(performance.now() < v.stirUntil){
+      ctx.strokeStyle='rgba(255,255,255,0.35)'; ctx.lineWidth=1;
+      ctx.beginPath(); ctx.ellipse(W/2, liqTop+8, bodyW*0.4, 4, 0, 0, Math.PI*2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /* ---------------- 动画 ---------------- */
+  function tick(){
+    vessels.forEach(v => {
+      if(v.canvas){
+        v.particles.forEach(p => { if(!p.sed){ p.y += p.vy * (v.heating ? 2.2 : 1); } });
+        // 沉到底部堆起来
+        let stack = 0;
+        v.particles.forEach(p => {
+          if(!p.sed && p.y > 0.97){ p.sed = true; }
+        });
+        v.particles.forEach(p => { if(p.sed){ p.h = stack; stack += 0.8; } });
+        v.bubbles.forEach(b => { b.y += b.vy * (v.heating ? 2.4 : 1); });
+        v.bubbles = v.bubbles.filter(b => b.y > -0.05);
+        drawVessel(v, v.canvas);
+      }
+    });
+    requestAnimationFrame(tick);
+  }
+
+  /* ---------------- 界面构建 ---------------- */
+  function buildTools(){
+    const tools = document.getElementById('tools');
+    const defs = [
+      ['🧪 试管', ()=>{ addVessel('tube'); }],
+      ['🧫 烧杯', ()=>{ addVessel('beaker'); }],
+      ['💧 加蒸馏水', ()=>{ if(selectedVessel){ const v = vessels.find(x=>x.id===selectedVessel); if(v){ addReagentTo(v,'water'); renderBench(); } } else msg.textContent='先点一个器皿再加水。'; }],
+      ['🚿 全部倒掉', ()=>{ while(vessels.length) vessels.pop(); selectedVessel=null; renderBench(); }]
+    ];
+    defs.forEach(([label, fn]) => {
+      const b = document.createElement('button'); b.className = 'chip'; b.textContent = label;
+      b.onclick = fn; tools.appendChild(b);
+    });
+  }
+
+  function buildReagents(){
+    const box = document.getElementById('reagents');
+    Chem.REAGENTS.forEach(r => {
+      const b = document.createElement('button');
+      b.className = 'chip'; b.textContent = r.name;
+      b.onclick = ()=>{
+        selectedReagent = r.id;
+        [...box.children].forEach(c=>c.classList.remove('on'));
+        b.classList.add('on');
+        msg.textContent = '已选：' + r.name + ' → 点要加入的器皿。';
+      };
+      box.appendChild(b);
+    });
+  }
+
+  buildTools();
+  buildReagents();
+  requestAnimationFrame(tick);
+
+  // 初始给一支试管和一个烧杯，便于直接玩
+  addVessel('tube'); addVessel('beaker');
+})();
+</script>
+</body>
+</html>
+

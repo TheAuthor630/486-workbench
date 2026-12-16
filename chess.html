@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>和 486 下国际象棋</title>
+<style>
+  body{margin:0;background:#12151c;color:#e8e6df;font-family:"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column;align-items:center;padding:18px}
+  h1{font-size:18px;margin:4px 0 10px;font-weight:600;letter-spacing:1px}
+  h1 span{color:#ff9b4a}
+  #wrap{position:relative;width:560px;max-width:96vw;aspect-ratio:1/1;border-radius:10px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.55)}
+  #board{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);width:100%;height:100%}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:min(8vw,52px);line-height:1;user-select:none;cursor:pointer}
+  .sq.light{background:#e9d8b8}
+  .sq.dark{background:#b58863}
+  .sq.sel{box-shadow:inset 0 0 0 4px #ff9b4a}
+  .sq.last{box-shadow:inset 0 0 0 3px rgba(255,155,74,.55)}
+  .sq.check{box-shadow:inset 0 0 0 4px #e74c3c}
+  .sq .dot{position:absolute;width:22%;height:22%;border-radius:50%;background:rgba(30,40,30,.35)}
+  .sq .ring{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(30,40,30,.35)}
+  .pc{position:relative;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+  .pc.w{color:#fbf7ef;text-shadow:0 0 2px #000,0 0 2px #000,1px 1px 0 #3a2a1a}
+  .pc.b{color:#1e1a16}
+  .bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap;justify-content:center}
+  button{background:#232a36;color:#e8e6df;border:1px solid #39414f;border-radius:8px;padding:8px 16px;font-size:14px;cursor:pointer}
+  button:hover{background:#2d3645}
+  button.main{background:#ff9b4a;color:#1a1206;border-color:#ff9b4a;font-weight:700}
+  #msg{margin-top:10px;font-size:15px;min-height:22px;color:#ffd9b0;text-align:center;padding:0 8px}
+  #tip{font-size:12px;color:#7d8593;margin-top:6px;text-align:center}
+  #learn{font-size:12px;color:#8fa0b8;margin-top:4px;text-align:center}
+  #promo{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:5}
+  #promo .box{background:#1b2029;border:1px solid #39414f;border-radius:12px;padding:14px 16px;text-align:center}
+  #promo .box p{margin:0 0 10px;font-size:13px;color:#c9d1de}
+  #promo .row{display:flex;gap:8px}
+  #promo button{font-size:26px;padding:6px 12px}
+</style>
+</head>
+<body>
+<h1>和 <span>486</span> 下国际象棋</h1>
+<div id="wrap">
+  <div id="board"></div>
+  <div id="promo"><div class="box">
+    <p>升变成什么？</p>
+    <div class="row" id="promo-row"></div>
+  </div></div>
+</div>
+<div class="bar">
+  <button class="main" id="restart">重新开局</button>
+  <button id="resign">认输</button>
+  <span id="side" style="font-size:13px;color:#9aa3b2">你是白棋，先手</span>
+</div>
+<div id="msg">来啊，你先走。</div>
+<div id="tip">规矩我懂，但我脑子没那么深——别太欺负我。<br>和局按赛场规则：逼和、死局（王对王／王+单轻子对王／各带同色格象）、五十回合规则、三次重复局面；一方只剩王且对方有足够将死子力时判负。</div>
+<div id="learn"></div>
+<div style="margin-top:8px"><a href="index.html" style="color:#ff9b4a;font-size:13px;text-decoration:none">← 回去下五子棋</a></div>
+<script src="chess-engine.js"></script>
+<script>
+const E = window.ChessEngine;
+const boardEl = document.getElementById('board');
+const msg = document.getElementById('msg');
+const learnEl = document.getElementById('learn');
+const promoEl = document.getElementById('promo');
+const promoRow = document.getElementById('promo-row');
+const LEARN_KEY = 'chess486.learn.v1';
+const GLYPH = { K: '♔', Q: '♕', R: '♖', B: '♗', N: '♘', P: '♙' };
+const BGLYPH = { K: '♚', Q: '♛', R: '♜', B: '♝', N: '♞', P: '♟' };
+
+let st, selected, legal, lastMove, over, aiThinking, pendingPromo;
+let posKeys = [];
+
+function defaultLearn() {
+  return { games: 0, wins: 0, losses: 0, draws: 0, w: { mat: 1.00, pos: 1.00 } };
+}
+function loadLearn() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LEARN_KEY) || 'null');
+    if (v && v.w) return Object.assign(defaultLearn(), v);
+  } catch (e) {}
+  return defaultLearn();
+}
+let learn = loadLearn();
+function saveLearn() {
+  try { localStorage.setItem(LEARN_KEY, JSON.stringify(learn)); } catch (e) {}
+  renderLearn();
+}
+function renderLearn() {
+  if (!learnEl) return;
+  learnEl.textContent = learn.games
+    ? `学棋记录：已下 ${learn.games} 局（它赢 ${learn.wins} / 你赢 ${learn.losses} / 和 ${learn.draws || 0}）｜进攻 ${learn.w.mat.toFixed(2)} 防守 ${learn.w.pos.toFixed(2)}`
+    : '学棋记录：还没有。你每赢它一局，它就记一笔。';
+}
+
+function newLearnWeights() { return { mat: learn.w.mat, pos: learn.w.pos }; }
+
+function init() {
+  st = E.newGame();
+  selected = null; legal = []; lastMove = null; over = false; aiThinking = false; pendingPromo = null;
+  posKeys = [E.positionKey(st)];
+  msg.textContent = '来啊，你先走。';
+  renderLearn();
+  draw();
+}
+
+function finishGame(kind) {
+  over = true;
+  learn.games++;
+  if (kind === 'win') {
+    learn.wins++;
+    learn.w.mat = Math.min(1.40, learn.w.mat + 0.02);
+    learn.w.pos = Math.max(0.80, learn.w.pos - 0.01);
+  } else if (kind === 'lose') {
+    learn.losses++;
+    learn.w.pos = Math.min(1.40, learn.w.pos + 0.03);
+    learn.w.mat = Math.max(0.80, learn.w.mat - 0.01);
+  } else {
+    learn.draws = (learn.draws || 0) + 1;
+  }
+  saveLearn();
+}
+
+function afterMove() {
+  const stt = E.status(st);
+  const reps = posKeys.filter(k => k === E.positionKey(st)).length;
+  if (stt === 'checkmate') {
+    if (st.turn === 'w') { finishGame('win'); msg.textContent = '将死你啦！嘿嘿，这局我记下了，下次进攻更凶一点。'; }
+    else { finishGame('lose'); msg.textContent = '……我被将死了。这副算你的，我记住了，下局更小心。'; }
+    return true;
+  }
+  if (stt === 'loneking') {
+    if (st.turn === 'w') { finishGame('win'); msg.textContent = '你只剩一个王了，按规矩这局判负。'; }
+    else { finishGame('lose'); msg.textContent = '我就剩个王了，算你赢。'; }
+    return true;
+  }
+  if (stt === 'stalemate') { finishGame('draw'); msg.textContent = '逼和了，这局分不出胜负。'; return true; }
+  if (stt === 'draw') { finishGame('draw'); msg.textContent = '死局，和棋。'; return true; }
+  if (stt === 'fifty') { finishGame('draw'); msg.textContent = '五十回合规则，和棋。'; return true; }
+  if (reps >= 3) { finishGame('draw'); msg.textContent = '三次重复局面，和棋。'; return true; }
+  return false;
+}
+
+function draw() {
+  boardEl.innerHTML = '';
+  const checkColor = E.inCheck(st.board, st.turn) ? st.turn : null;
+  const kingPos = checkColor ? E.findKing(st.board, checkColor) : null;
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const sq = document.createElement('div');
+      sq.className = 'sq ' + ((x + y) % 2 === 0 ? 'light' : 'dark');
+      sq.dataset.x = x; sq.dataset.y = y;
+      if (selected && selected[0] === x && selected[1] === y) sq.classList.add('sel');
+      if (lastMove && ((lastMove.from[0] === x && lastMove.from[1] === y) || (lastMove.to[0] === x && lastMove.to[1] === y))) sq.classList.add('last');
+      if (kingPos && kingPos[0] === x && kingPos[1] === y) sq.classList.add('check');
+      const p = st.board[y][x];
+      if (p) {
+        const sp = document.createElement('span');
+        sp.className = 'pc ' + p[0];
+        sp.textContent = (p[0] === 'w' ? GLYPH : BGLYPH)[p[1]] || '?';
+        sq.appendChild(sp);
+      }
+      if (legal.some(m => m.to[0] === x && m.to[1] === y)) {
+        const mark = document.createElement('span');
+        if (p || (legal.some(m => m.to[0] === x && m.to[1] === y && m.ep))) mark.className = 'ring';
+        else mark.className = 'dot';
+        sq.appendChild(mark);
+      }
+      sq.addEventListener('click', () => onSquare(x, y));
+      boardEl.appendChild(sq);
+    }
+  }
+}
+
+function onSquare(x, y) {
+  if (over || aiThinking || pendingPromo) return;
+  if (st.turn !== 'w') return;
+  const p = st.board[y][x];
+  if (selected) {
+    const mv = legal.find(m => m.to[0] === x && m.to[1] === y);
+    if (mv) {
+      if (mv.promo) { askPromo(mv); return; }
+      doMove(mv);
+      return;
+    }
+  }
+  if (p && p[0] === 'w') {
+    selected = [x, y];
+    legal = E.legalMoves(st, 'w').filter(m => m.from[0] === x && m.from[1] === y);
+  } else {
+    selected = null; legal = [];
+  }
+  draw();
+}
+
+function askPromo(mv) {
+  pendingPromo = mv;
+  promoRow.innerHTML = '';
+  const order = [['Q', '♕'], ['R', '♖'], ['B', '♗'], ['N', '♘']];
+  for (const [code, g] of order) {
+    const b = document.createElement('button');
+    b.textContent = g;
+    b.addEventListener('click', () => {
+      promoEl.style.display = 'none';
+      const m = Object.assign({}, pendingPromo, { promo: code });
+      pendingPromo = null;
+      doMove(m);
+    });
+    promoRow.appendChild(b);
+  }
+  promoEl.style.display = 'flex';
+}
+
+function doMove(mv) {
+  st = E.applyMove(st, mv);
+  selected = null; legal = []; lastMove = mv;
+  posKeys.push(E.positionKey(st));
+  draw();
+  if (afterMove()) return;
+  if (st.turn === 'w') {
+    msg.textContent = E.inCheck(st.board, 'w') ? '将军。轮到你动了。' : '轮到你了。';
+    return;
+  }
+  // 486 走棋
+  aiThinking = true;
+  msg.textContent = '……等我想一下。';
+  setTimeout(() => {
+    if (over) { aiThinking = false; return; }
+    const res = E.chooseMove(st, newLearnWeights(), 2);
+    aiThinking = false;
+    if (!res || !res.move) { over = true; msg.textContent = '我没招了……'; return; }
+    const mv2 = res.move;
+    st = E.applyMove(st, mv2);
+    lastMove = mv2;
+    posKeys.push(E.positionKey(st));
+    draw();
+    if (afterMove()) return;
+    msg.textContent = E.inCheck(st.board, 'w') ? '将军。轮到你动了。' : '轮到你了。';
+  }, 380);
+}
+
+document.getElementById('restart').addEventListener('click', init);
+document.getElementById('resign').addEventListener('click', () => {
+  if (over || aiThinking) return;
+  over = true;
+  learn.games++; learn.wins++;
+  learn.w.mat = Math.min(1.40, learn.w.mat + 0.02);
+  learn.w.pos = Math.max(0.80, learn.w.pos - 0.01);
+  saveLearn();
+  msg.textContent = '认输？行吧……这局我记下了。';
+});
+init();
+</script>
+</body>
+</html>
