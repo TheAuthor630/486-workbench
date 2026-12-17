@@ -83,6 +83,9 @@ details[open] summary{margin-bottom:8px}
     <button class="tab" data-t="hist_essay">近代史·大题</button>
     <button class="tab" data-t="sixiu">思修·大题</button>
     <button class="tab" data-t="inorg">无机·判断题</button>
+    <button class="tab" data-t="eng_vocab">英语·词汇语法</button>
+    <button class="tab" data-t="eng_cloze">英语·完形</button>
+    <button class="tab" data-t="eng_trans">英语·翻译</button>
     <button class="tab" data-t="wrong">错题本</button>
   </div>
 
@@ -121,9 +124,11 @@ details[open] summary{margin-bottom:8px}
 
   <div id="panel-essay" class="hide"></div>
   <div id="panel-sixiu" class="hide"></div>
+  <div id="panel-engtrans" class="hide"></div>
   <div id="panel-wrong" class="hide"></div>
 </div>
 <script src="review-data.js"></script>
+<script src="review-eng.js"></script>
 <script>
 
 (function(){
@@ -131,6 +136,17 @@ details[open] summary{margin-bottom:8px}
   var bank = [];
   R.hist.bank.forEach(function(q,i){ var op=q.opts||{}; if(q.type==='tf' && !Object.keys(op).length){ op={T:'正确 √',F:'错误 ×'}; } bank.push({id:'h'+i, sub:'hist', type:q.type, ch:q.ch||'', q:q.q, opts:op, ans:q.ans}); });
   R.inorg.tf.forEach(function(q,i){ bank.push({id:'n'+i, sub:'inorg', type:'tf', ch:q.set||'', q:q.q, opts:{T:'正确 √',F:'错误 ×'}, ans:q.ans}); });
+  var ENG = window.ENG_DATA || {units:{},trans:[]};
+  function mkOpts(words){ var o={}; words.forEach(function(w,i){ o[String.fromCharCode(65+i)] = w; }); return o; }
+  Object.keys(ENG.units||{}).forEach(function(u){
+    var U=ENG.units[u];
+    var vo=mkOpts(U.words||[]);
+    (U.vocab||[]).forEach(function(it,i){ var ansKey=''; Object.keys(vo).forEach(function(k){ if(vo[k]===it.ans) ansKey=k; });
+      bank.push({id:'ev_'+u+'_'+i, sub:'eng', type:'single', ch:u+' 词汇', q:it.q, opts:vo, ans:ansKey, exp:it.exp||''}); });
+    var co=mkOpts(U.clozeWords||[]);
+    (U.cloze||[]).forEach(function(it,i){ var ansKey=''; Object.keys(co).forEach(function(k){ if(co[k]===it.ans) ansKey=k; });
+      bank.push({id:'ec_'+u+'_'+i, sub:'eng', type:'single', ch:u+' 完形', q:it.q, opts:co, ans:ansKey, exp:it.exp||''}); });
+  });
 
   var KEY = 'review486.v1';
   var SKEY = 'review486.sess.v1';
@@ -141,7 +157,7 @@ details[open] summary{margin-bottom:8px}
   try{ sess = JSON.parse(localStorage.getItem(SKEY)||'{}') || {}; }catch(e){ sess = {}; }
   function saveSess(){ try{ localStorage.setItem(SKEY, JSON.stringify(sess)); }catch(e){} }
 
-  function subOf(t){ return t==='inorg' ? 'inorg' : 'hist'; }
+  function subOf(t){ if(t==='inorg') return 'inorg'; if(t==='eng_vocab'||t==='eng_cloze') return 'eng'; return 'hist'; }
   function sessKey(sub, ch){ return sub+'|'+(ch||''); }
   function getSess(sub, ch){ var k=sessKey(sub,ch); if(!sess[k]) sess[k]={att:[]}; return sess[k]; }
   function typeName(t){ return {single:'单选', multi:'多选', tf:'判断'}[t]||t; }
@@ -160,6 +176,8 @@ details[open] summary{margin-bottom:8px}
   function buildAll(){
     var sub = subOf(curTab);
     var arr = bank.filter(function(q){ return q.sub===sub; });
+    if(curTab==='eng_vocab') arr = arr.filter(function(q){ return /词汇$/.test(q.ch); });
+    if(curTab==='eng_cloze') arr = arr.filter(function(q){ return /完形$/.test(q.ch); });
     var ch=$('chSel').value, ty=$('typeSel').value;
     if(ch) arr = arr.filter(function(q){ return q.ch===ch; });
     if(ty) arr = arr.filter(function(q){ return q.type===ty; });
@@ -357,25 +375,37 @@ details[open] summary{margin-bottom:8px}
     });
   }
 
+  function renderEngTrans(){
+    var html='';
+    (ENG.trans||[]).forEach(function(it){
+      html += '<div class="card"><div class="meta">'+it.t+'</div><div class="essay" style="font-weight:600">'+it.en+'</div><details><summary>看参考译文</summary><div class="essay">'+it.cn+'</div></details></div>';
+    });
+    $('panel-engtrans').innerHTML = html || '<div class="card">没有内容。</div>';
+  }
+
   function setTab(t){
     curTab = t;
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){ b.classList.toggle('on', b.dataset.t===t); });
-    var isQuiz = (t==='hist_obj'||t==='inorg');
+    var isQuiz = (t==='hist_obj'||t==='inorg'||t==='eng_vocab'||t==='eng_cloze');
     show('panel-quiz', isQuiz);
     $('tabs').classList.toggle('hide', false);
     show('panel-essay', t==='hist_essay');
     show('panel-sixiu', t==='sixiu');
     show('panel-wrong', t==='wrong');
+    show('panel-engtrans', t==='eng_trans');
     if(isQuiz){
       var sub = subOf(t);
       var chs=[]; bank.filter(function(q){return q.sub===sub;}).forEach(function(q){ if(q.ch && chs.indexOf(q.ch)<0) chs.push(q.ch); });
+      if(t==='eng_vocab') chs=chs.filter(function(c){return /词汇$/.test(c);});
+      if(t==='eng_cloze') chs=chs.filter(function(c){return /完形$/.test(c);});
       var selEl=$('chSel'); selEl.innerHTML='<option value="">全部章节</option>'+chs.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
-      $('typeSel').style.display = sub==='inorg'? 'none':'';
+      $('typeSel').style.display = (sub==='inorg'||sub==='eng')? 'none':'';
       buildAll(); renderQ();
     }
     if(t==='hist_essay') renderEssay();
     if(t==='sixiu') renderSixiu();
     if(t==='wrong') renderWrong();
+    if(t==='eng_trans') renderEngTrans();
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){ b.onclick=function(){ setTab(b.dataset.t); }; });
@@ -395,7 +425,7 @@ details[open] summary{margin-bottom:8px}
   $('chSel').onchange = function(){ buildAll(); renderQ(); };
   $('typeSel').onchange = function(){ buildAll(); renderQ(); };
   document.addEventListener('keydown', function(e){
-    if(curTab!=='hist_obj' && curTab!=='inorg') return;
+    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze') return;
     if(e.key==='Enter'){ e.preventDefault(); if(answered) $('btnNext').click(); else submit(); }
     if(!answered && /^[1-4A-Da-d]$/.test(e.key)){
       var k;
