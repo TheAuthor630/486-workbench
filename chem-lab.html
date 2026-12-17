@@ -1047,6 +1047,20 @@
         if(m) m.textContent = '识别结果：' + (j.latex || '') + ' → ' + clean + '（认错了可以改，再点"加入 / 反应"）';
       }).catch(() => { if(m) m.textContent = '线上版没有识别服务，要用本机 http://127.0.0.1:34830/chem-lab 或局域网 http://10.148.150.15:34831/chem-lab 打开才有。'; });
   }
+  (function(){
+    const mi = document.getElementById('manual-in');
+    if(!mi) return;
+    mi.addEventListener('input', function(){
+      const hint = document.getElementById('manual-msg');
+      const raw = normChemText(this.value.trim());
+      if(!raw){ if(hint) hint.textContent=''; return; }
+      const lhs = raw.split(/\s*(->|→|=|⇌)\s*/)[0];
+      const toks = lhs.split(/[+＋,，、]/).map(x=>x.trim()).filter(Boolean);
+      const parts = [];
+      for(const t of toks){ const id = resolveToken(t); if(id) parts.push(t + ' → ' + R[id].name); }
+      if(hint) hint.textContent = parts.length ? ('识别为：' + parts.join('、')) : ('认不出来：' + toks.join('、'));
+    });
+  })();
   window.addManual = addManual; window.ocrUndo = ocrUndo; window.ocrClear = ocrClear; window.ocrRun = ocrRun;
   ocrInit();
   initElements();
