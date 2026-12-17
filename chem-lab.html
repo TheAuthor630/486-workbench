@@ -84,6 +84,7 @@
       <div class="chips" id="tools"></div>
       <label class="row"><input type="checkbox" id="drop"> 滴管（每次 1 mL，否则默认加 5 mL）</label>
       <label class="row">加入体积 <input type="number" id="vol" value="5" min="1" max="50"> mL</label>
+      <label class="row">气体体积 <input type="number" id="gasvol" value="224" min="0.1" step="0.1" style="width:80px"> mL（标况，只对气体生效）</label>
       <label class="row">自定义浓度 <input type="number" id="conc" step="0.01" min="0" placeholder="默认"> mol/L</label>
       <label class="row">常用浓度 <select id="concfast"><option value="">不用</option><option value="0.1">0.1（稀）</option><option value="1">1</option><option value="6">6</option><option value="18">18（浓）</option></select></label>
       <label class="row">固体质量 <input type="number" id="mass" value="1" step="0.01" min="0.01"> g ／形态
@@ -149,7 +150,9 @@
   const log = document.getElementById('log');
   const msg = document.getElementById('msg');
   const dropEl = document.getElementById('drop');
+  const GAS_SPECIALS = new Set(['o2','n2','cl2','co','co2','so2','nh3gas','ch4','c2h4']);
   const volEl = document.getElementById('vol');
+  const gasVolEl = document.getElementById('gasvol');
   const concEl = document.getElementById('conc');
   const concFastEl = document.getElementById('concfast');
   if(concFastEl) concFastEl.onchange = function(){ if(this.value !== '') concEl.value = this.value; };
@@ -234,7 +237,7 @@
       }
     }
     // 气体
-    let gas = null;
+  let gas = null;
     const gasMap = [['CO₂','CO₂'], ['CO2','CO₂'], ['H₂S','H₂S'], ['H2S','H₂S'], ['NH₃↑','NH₃'], ['O₂','O₂'], ['O2','O₂'], ['H₂↑','H₂'], ['H2↑','H₂']];
     for(const [k,v] of gasMap){ if(joined.includes(k)){ gas = v; break; } }
     // 胶体 / 乳浊液
@@ -295,6 +298,10 @@
       const fm = (formEl && formEl.value) || 'chunk';
       v.items.push({ id: rid, vol: gm, conc: 0, form: fm, fall: 1 });
     }
+    else if(r.special && GAS_SPECIALS.has(r.special)){
+      const gv = (gasVolEl && gasVolEl.value !== '' && isFinite(Number(gasVolEl.value))) ? Number(gasVolEl.value) : 224;
+      v.items.push({ id: rid, vol: gv, gas: true, gasVolMl: gv, conc: 0 });
+    }
     else {
       const cus = (concEl.value !== '' && isFinite(Number(concEl.value))) ? Number(concEl.value) : null;
       v.items.push({ id: rid, vol: Number(volEl.value) || 5, conc: (cus===null ? r.conc : cus) });
@@ -310,7 +317,8 @@
     if(v.pr.gas){
       for(let i=0;i<26;i++) v.bubbles.push({ x: 0.15+Math.random()*0.7, y: 0.9+Math.random()*0.1, r: 1.5+Math.random()*2.2, vy: -0.002-Math.random()*0.003 });
     }
-    const title = VESSEL_DEF[v.type].name + '#' + v.id + ' 加入 ' + r.name + ((r.solid||r.kind==='metal') ? ' ' + ((massEl&&massEl.value)||1) + ' g（' + ((formEl&&formEl.value==='powder')?'粉末':'块状') + '）' : ' ' + (Number(volEl.value)||5) + ' mL');
+    const isGasAdd = !!(r.special && GAS_SPECIALS.has(r.special));
+    const title = VESSEL_DEF[v.type].name + '#' + v.id + ' 加入 ' + r.name + ((r.solid||r.kind==='metal') ? ' ' + ((massEl&&massEl.value)||1) + ' g（' + ((formEl&&formEl.value==='powder')?'粉末':'块状') + '）' : (isGasAdd ? ' ' + ((gasVolEl&&gasVolEl.value)||224) + ' mL（标况）' : ' ' + (Number(volEl.value)||5) + ' mL'));
     pushLog(title, v.res);
     if(v.pr.ppts.length) v.settling = 1;
     msg.textContent = '';
