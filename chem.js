@@ -51,6 +51,34 @@ const REAGENTS = [
   ,{ id:'CoCl2', name:'氯化钴 CoCl₂', conc:0.1, ions:{Co2:1,Cl:2} }
   ,{ id:'K3FeCN6', name:'铁氰化钾 K₃[Fe(CN)₆]', conc:0.05, ions:{FeCN6_3:1,K:3} }
   ,{ id:'K4FeCN6', name:'亚铁氰化钾 K₄[Fe(CN)₆]', conc:0.05, ions:{FeCN6_4:1,K:4} }
+  ,{ id:'O2', name:'氧气 O₂（气体）', conc:0, ions:{}, special:'o2' }
+  ,{ id:'N2', name:'氮气 N₂（气体）', conc:0, ions:{}, special:'n2' }
+  ,{ id:'Cl2', name:'氯气 Cl₂（气体）', conc:0, ions:{}, special:'cl2' }
+  ,{ id:'CO', name:'一氧化碳 CO（气体）', conc:0, ions:{}, special:'co' }
+  ,{ id:'CO2', name:'二氧化碳 CO₂（气体）', conc:0, ions:{}, special:'co2' }
+  ,{ id:'SO2', name:'二氧化硫 SO₂（气体）', conc:0, ions:{}, special:'so2' }
+  ,{ id:'NH3gas', name:'氨气 NH₃（气体）', conc:0, ions:{}, special:'nh3gas' }
+  ,{ id:'CH4', name:'甲烷 CH₄（气体）', conc:0, ions:{}, special:'ch4' }
+  ,{ id:'C2H4', name:'乙烯 C₂H₄（气体）', conc:0, ions:{}, special:'c2h4' }
+  ,{ id:'CaOH2', name:'澄清石灰水 Ca(OH)₂', conc:0.02, ions:{Ca:1,OH:2} }
+  ,{ id:'Na2O2', name:'过氧化钠 Na₂O₂', conc:0, ions:{}, solid:true, kind:'peroxide' }
+  ,{ id:'CaCO3', name:'石灰石 CaCO₃', conc:0, ions:{}, solid:true, kind:'carbonate' }
+  ,{ id:'MnO2', name:'二氧化锰 MnO₂', conc:0, ions:{}, solid:true, kind:'catalyst' }
+  ,{ id:'Fe2O3', name:'氧化铁 Fe₂O₃', conc:0, ions:{}, solid:true, kind:'oxide' }
+  ,{ id:'CuO', name:'氧化铜 CuO', conc:0, ions:{}, solid:true, kind:'oxide' }
+  ,{ id:'CaO', name:'生石灰 CaO', conc:0, ions:{}, solid:true, kind:'oxide' }
+  ,{ id:'Al2O3', name:'氧化铝 Al₂O₃', conc:0, ions:{}, solid:true, kind:'oxide' }
+  ,{ id:'SiO2', name:'二氧化硅 SiO₂', conc:0, ions:{}, solid:true, kind:'oxide' }
+  ,{ id:'Mg', name:'镁条 Mg', conc:0, ions:{}, solid:true, kind:'metal', metal:'Mg', elem:'Mg' }
+  ,{ id:'Al', name:'铝片 Al', conc:0, ions:{}, solid:true, kind:'metal', metal:'Al', elem:'Al' }
+  ,{ id:'AlCl3', name:'氯化铝 AlCl₃', conc:0.1, ions:{Al3:1,Cl:3} }
+  ,{ id:'MgCl2', name:'氯化镁 MgCl₂', conc:0.1, ions:{Mg:1,Cl:2} }
+  ,{ id:'glucose', name:'葡萄糖 C₆H₁₂O₆', conc:0, ions:{}, solid:true, kind:'organic' }
+  ,{ id:'starch', name:'淀粉溶液', conc:0, ions:{}, special:'starch' }
+  ,{ id:'protein', name:'蛋白质溶液', conc:0, ions:{}, special:'protein' }
+  ,{ id:'iodine', name:'碘水 I₂', conc:0, ions:{}, special:'iodine' }
+  ,{ id:'br2water', name:'溴水 Br₂', conc:0, ions:{}, special:'br2water' }
+  ,{ id:'grease', name:'植物油（油脂）', conc:0, ions:{}, special:'grease' }
 ];
 const R = {}; REAGENTS.forEach(r=>R[r.id]=r);
   function registerReagent(r){ if(!r||!r.id) return; R[r.id]=r; if(!REAGENTS.some(x=>x.id===r.id)) REAGENTS.push(r); if(r.cat && global.Chem && global.Chem.CATS){ /* filled later */ } }
@@ -83,7 +111,8 @@ const PRECIPS = [
   ['Cu2','OH',1,2,'Cu(OH)₂','蓝色',2.2e-20],
   ['Cu2','S',1,1,'CuS','黑色',6.3e-36],
   ['Zn2','OH',1,2,'Zn(OH)₂','白色',3e-17],
-  ['Zn2','S',1,1,'ZnS','白色',1.6e-24]
+  ['Zn2','S',1,1,'ZnS','白色',1.6e-24],
+  ['Al3','OH',1,3,'Al(OH)₃','白色',1.3e-33]
 ];
 
 const ION_COLOR = {
@@ -102,7 +131,8 @@ const ION_DISPLAY = {
   HCO3:'HCO₃⁻', S:'S²⁻', I:'I⁻', Br:'Br⁻', SCN:'SCN⁻', CrO4:'CrO₄²⁻',
   Cr2O7:'Cr₂O₇²⁻', MnO4:'MnO₄⁻', C2O4:'C₂O₄²⁻', HAc:'HAc', Ac:'Ac⁻',
   I2:'I₂', O2:'O₂', Br2:'Br₂', Ni2:'Ni²⁺', Co2:'Co²⁺',
-  FeCN6_3:'[Fe(CN)₆]³⁻', FeCN6_4:'[Fe(CN)₆]⁴⁻'
+  FeCN6_3:'[Fe(CN)₆]³⁻', FeCN6_4:'[Fe(CN)₆]⁴⁻',
+  Mg2:'Mg²⁺', Al3:'Al³⁺', AlO2:'AlO₂⁻', ClO:'ClO⁻', SO3:'SO₃²⁻', SiO3:'SiO₃²⁻', NO2:'NO₂', NO:'NO'
 };
 const f = x => (Math.abs(x) < 1e-12 ? 0 : Number(x.toPrecision(4)));
 const sup = s => s;
@@ -116,13 +146,17 @@ function simulate(items, opts){
 
   // 总体积
   let V = 0, hasLiquidVol = false;
-  items.forEach(it => { const rr = R[it.id]; if(rr && (rr.solid || rr.kind === 'metal')) return; const vv = (it.vol || 0); if(vv > 0) hasLiquidVol = true; V += vv/1000; });
+  const GASSPEC = new Set(['o2','n2','cl2','co','co2','so2','nh3gas','ch4','c2h4']);
+  items.forEach(it => { const rr = R[it.id]; if(rr && (rr.solid || rr.kind === 'metal' || (rr.special && GASSPEC.has(rr.special)))) return; const vv = (it.vol || 0); if(vv > 0) hasLiquidVol = true; V += vv/1000; });
   if(V <= 0) V = 0.01;
 
   const moles = {};
   const solids = [];
   let hasOil=false, hasSoap=false, hasGelatin=false, hasSoil=false, hasHotwater=false, hasWater=false;
   let concH2SO4=0, diluteH2SO4=0;
+  let concHNO3=0, diluteHNO3=0;
+  let gasO2=false, gasN2=false, gasCl2=false, gasCO=false, gasCO2=false, gasSO2=false, gasNH3=false, gasCH4=false, gasC2H4=false;
+  let hasStarch=false, hasProtein=false, hasIodine=false, hasBr2water=false, hasGrease=false;
   let hasCCl4=false, hasBenzene=false, hasMiscible=false;
   let hasLitmus=false, hasPhenol=false, hasMO=false;
   for(const it of items){
@@ -140,12 +174,27 @@ function simulate(items, opts){
       if(r.special==='litmus') hasLitmus=true;
       if(r.special==='phenolphthalein') hasPhenol=true;
       if(r.special==='methylorange') hasMO=true;
+      if(r.special==='o2') gasO2=true;
+      if(r.special==='n2') gasN2=true;
+      if(r.special==='cl2') gasCl2=true;
+      if(r.special==='co') gasCO=true;
+      if(r.special==='co2') gasCO2=true;
+      if(r.special==='so2') gasSO2=true;
+      if(r.special==='nh3gas') gasNH3=true;
+      if(r.special==='ch4') gasCH4=true;
+      if(r.special==='c2h4') gasC2H4=true;
+      if(r.special==='starch') hasStarch=true;
+      if(r.special==='protein') hasProtein=true;
+      if(r.special==='iodine') hasIodine=true;
+      if(r.special==='br2water') hasBr2water=true;
+      if(r.special==='grease') hasGrease=true;
       continue;
     }
     if(r.solid){ solids.push({id:r.id, name:r.name, moles:(it.vol||1)/1000*0.05, powder: it.form === 'powder'}); continue; }
     const c = (it.conc==null||it.conc==='') ? r.conc : Number(it.conc);
     const n = c * (it.vol/1000);
     if(r.id==='H2SO4'){ if(c >= 10) concH2SO4 += n; else diluteH2SO4 += n; }
+    if(r.id==='HNO3'){ if(c >= 10) concHNO3 += n; else diluteHNO3 += n; }
     for(const k in r.ions){ moles[k] = (moles[k]||0) + n*r.ions[k]; }
   }
   const get = k => moles[k] || 0;
@@ -412,6 +461,134 @@ function simulate(items, opts){
     }
   }
 
+
+  /* ============ 人教版初高中补充反应 ============ */
+  const hasSol = id => solids.some(s => s.id === id);
+  const hasSym = sym => cntEl(sym) > 0 || solids.some(s => s.id === sym);
+  const takeSol = (id, k) => { const s = solids.find(x => x.id === id); if(s) s.moles -= k; };
+  const gO2 = gasO2 || get('O2') > 0;
+  const gCO2 = gasCO2 || get('CO2') > 0;
+  const gCl2 = gasCl2 || get('Cl2') > 0;
+  const gSO2 = gasSO2 || get('SO2') > 0;
+  const gCO = gasCO || get('CO') > 0;
+  const gNH3 = gasNH3 || get('NH3gas') > 0;
+
+  // 碳与浓硫酸
+  if(hasSym('C') && concH2SO4 > 0 && opts.heat){
+    addObs('木炭与浓硫酸共热：产生有刺激性气味的气体，能使品红褪色、使澄清石灰水变浑浊。');
+    addEq('C + 2H₂SO₄(浓) --△--> CO₂↑ + 2SO₂↑ + 2H₂O'); add('CO2', 0.02); add('SO2', 0.04);
+  }
+  // 燃烧
+  if(gO2 && opts.heat){
+    if(hasSym('S')){ addObs('硫在氧气中燃烧，发出明亮的蓝紫色火焰，生成有刺激性气味的气体 SO₂。'); addEq('S + O₂ --点燃--> SO₂'); add('SO2', 0.02); }
+    if(hasSym('C')){ addObs('木炭在氧气中剧烈燃烧，发出白光，生成能使澄清石灰水变浑浊的气体 CO₂。'); addEq('C + O₂ --点燃--> CO₂'); add('CO2', 0.02); }
+    if(hasSym('P')){ addObs('红磷在氧气中燃烧，产生大量白烟（P₂O₅ 固体小颗粒）。'); addEq('4P + 5O₂ --点燃--> 2P₂O₅'); }
+    if(hasSym('Mg')){ addObs('镁条剧烈燃烧，发出耀眼的白光，生成白色固体 MgO。'); addEq('2Mg + O₂ --点燃--> 2MgO'); }
+    if(hasSym('Al')){ addObs('铝在氧气中燃烧，发出耀眼的白光，生成白色固体 Al₂O₃。'); addEq('4Al + 3O₂ --点燃--> 2Al₂O₃'); }
+    if(hasSym('Fe')){ addObs('铁丝在氧气中剧烈燃烧，火星四射，生成黑色固体 Fe₃O₄（瓶底预先放少量水或细沙）。'); addEq('3Fe + 2O₂ --点燃--> Fe₃O₄'); }
+    if(hasSym('Cu')){ addObs('铜在空气中加热，紫红色的铜表面变黑（生成 CuO）。'); addEq('2Cu + O₂ --△--> 2CuO'); }
+    if(get('H2') > 0){ addObs('氢气燃烧，发出淡蓝色火焰，罩在火焰上方的干冷烧杯内壁出现水雾。'); addEq('2H₂ + O₂ --点燃--> 2H₂O'); sub('H2', get('H2')); }
+    if(hasBenzene){ addObs('苯在空气中燃烧，火焰明亮并带有浓烟。'); addEq('2C₆H₆ + 15O₂ --点燃--> 12CO₂ + 6H₂O'); }
+    if(gasC2H4){ addObs('乙烯燃烧，火焰明亮并伴有黑烟。'); addEq('C₂H₄ + 3O₂ --点燃--> 2CO₂ + 2H₂O'); add('CO2', 0.02); }
+    if(hasMiscible){ addObs('乙醇燃烧，发出淡蓝色火焰，放出大量热。'); addEq('C₂H₅OH + 3O₂ --点燃--> 2CO₂ + 3H₂O'); add('CO2', 0.02); }
+  }
+  if(gO2 && !anyWater && hasSym('Na')){
+    if(opts.heat){ addObs('钠受热先熔成闪亮的小球，然后剧烈燃烧，发出黄色火焰，生成淡黄色固体 Na₂O₂。'); addEq('2Na + O₂ --△--> Na₂O₂'); }
+    else { addObs('切开的钠表面很快变暗——常温下钠与氧气生成 Na₂O。'); addEq('4Na + O₂ = 2Na₂O'); }
+  }
+  // 生石灰
+  if(hasSol('CaO') && anyWater){
+    const sc = solids.find(s=>s.id==='CaO'); const k = sc ? sc.moles : 0.01;
+    if(k>0){ addObs('生石灰投入水中放出大量热，水剧烈沸腾，生成熟石灰（微溶）。'); addEq('CaO + H₂O = Ca(OH)₂'); add('Ca', k); add('OH', 2*k); takeSol('CaO', k); }
+  }
+  // 过氧化钠
+  if(hasSol('Na2O2') && anyWater){
+    const sc = solids.find(s=>s.id==='Na2O2'); const k = sc ? sc.moles : 0.01;
+    if(k>0){ addObs('过氧化钠遇水剧烈反应，放出大量热，有气泡冒出（O₂↑），能使带火星的木条复燃，滴入酚酞溶液变红。'); addEq('2Na₂O₂ + 2H₂O = 4NaOH + O₂↑'); add('OH', 4*k); add('O2', k/2); takeSol('Na2O2', k); }
+  } else if(hasSol('Na2O2') && gCO2){
+    const sc = solids.find(s=>s.id==='Na2O2'); const k = sc ? sc.moles : 0.01;
+    if(k>0){ addObs('过氧化钠与 CO₂ 反应，放出 O₂（供氧原理，可用于潜水、呼吸面具）。'); addEq('2Na₂O₂ + 2CO₂ = 2Na₂CO₃ + O₂'); add('CO3', 2*k); add('O2', k/2); takeSol('Na2O2', k); }
+  }
+  // 碳酸氢钠受热
+  if(opts.heat && get('HCO3') > 0){ const k = Math.min(get('HCO3')/2, 0.02); if(k>0){ sub('HCO3', 2*k); add('CO3', k); add('CO2', k); add('H2O', k); addObs('受热后固体分解：产生能使澄清石灰水变浑浊的气体，管口有水珠（NaHCO₃ 热稳定性差）。'); addEq('2NaHCO₃ --△--> Na₂CO₃ + CO₂↑ + H₂O'); } }
+  // CO2 与碱 / 石灰水
+  if(gCO2 && get('OH') > 0){
+    const co2n = get('CO2') + (gasCO2 ? 0.05 : 0);
+    const k = Math.min(co2n, get('OH')/2, 0.05);
+    if(k>0){ if(gCO2 && get('CO2')>0) sub('CO2', Math.min(k, get('CO2'))); sub('OH', 2*k); add('CO3', k); add('H2O', k);
+      addObs('CO₂ 被碱液吸收生成 CO₃²⁻' + (get('Ca')>0 ? '；澄清石灰水变浑浊' : '') + '。'); addEq('CO₂ + 2OH⁻ = CO₃²⁻ + H₂O'); }
+  }
+  // SO2
+  if(gSO2){
+    if(anyWater){ addObs('SO₂ 溶于水生成 H₂SO₃，溶液显酸性（能使紫色石蕊变红）。'); addEq('SO₂ + H₂O ⇌ H₂SO₃'); add('H2SO3', 0.02); }
+    if(get('OH') > 0){ const k=Math.min(get('OH')/2, 0.05); sub('OH',2*k); add('SO3', k); addObs('SO₂ 被碱液吸收，生成亚硫酸盐（SO₃²⁻）。'); addEq('SO₂ + 2OH⁻ = SO₃²⁻ + H₂O'); }
+    if(get('H2O2') > 0){ const k=Math.min(get('H2O2'), 0.02); sub('H2O2', k); add('H', 2*k); add('SO4', k); addObs('SO₂ 被 H₂O₂ 氧化为硫酸。'); addEq('SO₂ + H₂O₂ = H₂SO₄'); }
+    if(get('Cl2') > 0 || gCl2){ addObs('SO₂ 使氯水褪色（SO₂ 被氧化）。'); addEq('SO₂ + Cl₂ + 2H₂O = H₂SO₄ + 2HCl'); add('H', 0.02); add('SO4', 0.01); add('Cl', 0.02); }
+    if((get('O2') > 0 || gasO2)){ addObs('SO₂ 在催化剂、加热条件下被氧化为 SO₃。'); addEq('2SO₂ + O₂ ⇌ 2SO₃（催化剂、△）'); add('SO3', 0.01); }
+  }
+  if(get('SO3') > 0 && anyWater){ const k=Math.min(get('SO3'), 0.02); sub('SO3', k); add('H', 2*k); add('SO4', k); addObs('SO₃ 遇水放出大量热，生成硫酸。'); addEq('SO₃ + H₂O = H₂SO₄'); }
+  // 金属氧化物 + 酸 / 碳酸钙 + 酸
+  if(get('H') > 0){
+    if(hasSol('Fe2O3')){ const sc=solids.find(s=>s.id==='Fe2O3'); const k=Math.min(sc.moles, get('H')/6); if(k>0){ sub('H',6*k); add('Fe3',2*k); add('H2O',3*k); takeSol('Fe2O3',k); addObs('红棕色氧化铁逐渐溶解，溶液变为黄色。'); addEq('Fe₂O₃ + 6H⁺ = 2Fe³⁺ + 3H₂O'); } }
+    if(hasSol('CuO')){ const sc=solids.find(s=>s.id==='CuO'); const k=Math.min(sc.moles, get('H')/2); if(k>0){ sub('H',2*k); add('Cu2',k); add('H2O',k); takeSol('CuO',k); addObs('黑色氧化铜逐渐溶解，溶液变为蓝色。'); addEq('CuO + 2H⁺ = Cu²⁺ + H₂O'); } }
+    if(hasSol('Al2O3')){ const sc=solids.find(s=>s.id==='Al2O3'); const k=Math.min(sc.moles, get('H')/6); if(k>0){ sub('H',6*k); add('Al3',2*k); add('H2O',3*k); takeSol('Al2O3',k); addObs('白色氧化铝逐渐溶解。'); addEq('Al₂O₃ + 6H⁺ = 2Al³⁺ + 3H₂O'); } }
+    if(hasSol('CaCO3')){ const sc=solids.find(s=>s.id==='CaCO3'); const k=Math.min(sc.moles, get('H')/2); if(k>0){ sub('H',2*k); add('Ca',k); add('CO2',k); add('H2O',k); takeSol('CaCO3',k); addObs('石灰石表面产生大量气泡，气体使澄清石灰水变浑浊。'); addEq('CaCO₃ + 2H⁺ = Ca²⁺ + CO₂↑ + H₂O'); } }
+  }
+  // 铝两性
+  if(hasSol('Al2O3') && get('OH') > 0){ const k=Math.min(get('OH')/2, 0.02); sub('OH',2*k); add('AlO2',2*k); add('H2O',k); addObs('氧化铝溶于强碱：两性氧化物；NaAlO₂ + H₂O。'); addEq('Al₂O₃ + 2OH⁻ = 2AlO₂⁻ + H₂O'); }
+  if(hasSol('SiO2') && get('OH') > 0){ const k=Math.min(get('OH')/2, 0.02); sub('OH',2*k); add('SiO3',k); addObs('二氧化硅溶于强碱溶液（不溶于水的酸性氧化物仍能与强碱反应）。'); addEq('SiO₂ + 2OH⁻ = SiO₃²⁻ + H₂O'); }
+  if((cntEl('Al')>0 || hasSol('Al')) && get('OH') > 0 && anyWater){ const k=Math.min(get('OH')/2, 0.02); sub('OH',2*k); add('AlO2',2*k); add('H2',3*k); addObs('铝片在强碱溶液中溶解，剧烈冒出气泡（H₂↑）。'); addEq('2Al + 2OH⁻ + 2H₂O = 2AlO₂⁻ + 3H₂↑'); }
+  // 镁铝 + 酸
+  if((cntEl('Mg')>0 || hasSol('Mg')) && get('H') > 0){ const k=Math.min(get('H')/2, 0.02); sub('H',2*k); add('Mg2',k); add('H2',k); addObs('镁表面剧烈冒气泡（H₂↑），金属逐渐溶解。'); addEq('Mg + 2H⁺ = Mg²⁺ + H₂↑'); }
+  if((cntEl('Al')>0 || hasSol('Al')) && get('H') > 0){ const k=Math.min(get('H')/3, 0.02); sub('H',3*k); add('Al3',k); add('H2',1.5*k); addObs('铝表面产生气泡（H₂↑），金属溶解。'); addEq('2Al + 6H⁺ = 2Al³⁺ + 3H₂↑'); }
+  // 金属置换
+  if(hasSol('Cu') && get('Ag') > 0){ const sc=solids.find(s=>s.id==='Cu'); const k=Math.min(sc.moles, get('Ag')/2); if(k>0){ sub('Ag',2*k); add('Cu2',k); takeSol('Cu',k); addObs('铜片表面覆盖一层银白色固体，溶液变蓝。'); addEq('Cu + 2Ag⁺ = Cu²⁺ + 2Ag'); } }
+  if(hasSym('Fe') && get('Ag') > 0){ const k=Math.min(get('Ag')/2, 0.02); sub('Ag',2*k); add('Fe2',k); addObs('铁表面析出银白色固体（Ag）。'); addEq('Fe + 2Ag⁺ = Fe²⁺ + 2Ag'); }
+  if(hasSol('Zn') && get('Ag') > 0){ const k=Math.min(get('Ag')/2, 0.02); sub('Ag',2*k); add('Zn2',k); addObs('锌表面析出银白色固体（Ag）。'); addEq('Zn + 2Ag⁺ = Zn²⁺ + 2Ag'); }
+  if(hasSym('Fe') && get('Fe3') > 0){ const k=Math.min(get('Fe3')/2, 0.02); sub('Fe3',2*k); add('Fe2',3*k); addObs('铁粉溶解，溶液由黄色变为浅绿色。'); addEq('Fe + 2Fe³⁺ = 3Fe²⁺'); }
+  if(hasSym('Fe') && hasHotwater){ addObs('高温下铁与水蒸气反应，生成黑色固体和可燃性气体（H₂）。'); addEq('3Fe + 4H₂O(g) --高温--> Fe₃O₄ + 4H₂'); add('H2',0.02); }
+  if(hasSym('Fe') && gO2 && anyWater){ addObs('铁与氧气、水共同作用生锈，生成铁锈（主要成分 Fe₂O₃·xH₂O）。'); }
+  // 铝热
+  if(hasSym('Al') && hasSol('Fe2O3') && opts.heat){ addObs('铝热反应：剧烈放热，发出耀眼白光，纸漏斗漏下熔融的铁。'); addEq('2Al + Fe₂O₃ --高温--> 2Fe + Al₂O₃'); }
+  // Cl2
+  if(gCl2){
+    if(get('I') > 0){ const k=Math.min(get('I')/2, 0.05); if(k>0){ sub('I',2*k); add('I2',k); add('Cl',2*k); addObs('溶液变棕黄色：氯气把 I⁻ 氧化成 I₂。'); addEq('Cl₂ + 2I⁻ = 2Cl⁻ + I₂'); } }
+    if(get('Br') > 0){ const k=Math.min(get('Br')/2, 0.05); if(k>0){ sub('Br',2*k); add('Br2',k); add('Cl',2*k); addObs('溶液变橙黄色：氯气把 Br⁻ 氧化成 Br₂。'); addEq('Cl₂ + 2Br⁻ = 2Cl⁻ + Br₂'); } }
+    if(get('Fe2') > 0){ const k=Math.min(get('Fe2')/2, 0.05); sub('Fe2',2*k); add('Fe3',2*k); add('Cl',2*k); addObs('浅绿色溶液变黄色：Cl₂ 把 Fe²⁺ 氧化成 Fe³⁺。'); addEq('2Fe²⁺ + Cl₂ = 2Fe³⁺ + 2Cl⁻'); }
+    if(get('OH') > 0 && get('Ca') > 0){ addObs('氯气通入石灰乳：生成漂白粉的有效成分 Ca(ClO)₂。'); addEq('2Cl₂ + 2Ca(OH)₂ = Ca(ClO)₂ + CaCl₂ + 2H₂O'); add('Cl', 0.01); }
+    else if(get('OH') > 0){ const k=Math.min(get('OH')/2, 0.05); sub('OH',2*k); add('Cl',k); add('ClO',k); addObs('黄绿色褪去，生成次氯酸钠（漂白液的有效成分）。'); addEq('Cl₂ + 2OH⁻ = Cl⁻ + ClO⁻ + H₂O'); }
+    else if(anyWater){ addObs('氯气溶于水，部分与水反应生成盐酸和次氯酸（HClO 有漂白性、见光分解）。'); addEq('Cl₂ + H₂O ⇌ HCl + HClO'); add('H',0.02); add('Cl',0.02); add('HClO',0.02); }
+    if(hasSym('Fe') && opts.heat){ addObs('铁丝在氯气中燃烧，发出棕褐色的烟（FeCl₃ 固体小颗粒）。'); addEq('2Fe + 3Cl₂ --点燃--> 2FeCl₃'); add('Fe3', 0.02); add('Cl', 0.06); }
+    if(hasSym('Cu') && opts.heat){ addObs('铜在氯气中燃烧，发出棕黄色的烟（CuCl₂）。'); addEq('Cu + Cl₂ --点燃--> CuCl₂'); add('Cu2', 0.02); add('Cl', 0.04); }
+    if(get('H2') > 0){ addObs('氢气在氯气中燃烧，发出苍白色火焰，瓶口有白雾（HCl）。'); addEq('H₂ + Cl₂ --点燃--> 2HCl'); sub('H2', get('H2')); add('H', 0.04); add('Cl', 0.04); }
+  }
+  // 硝酸与铜
+  if(hasSol('Cu') && concHNO3 > 0){
+    const sc = solids.find(s=>s.id==='Cu'); const k=Math.min(sc.moles, get('H')/4, get('NO3')/4, concHNO3/4);
+    if(k>0){ sub('H',4*k); sub('NO3',4*k); add('Cu2',k); add('NO2',2*k); add('H2O',2*k); takeSol('Cu',k); addObs('铜片溶解，溶液变蓝，放出红棕色气体（NO₂↑）。'); addEq('Cu + 4HNO₃(浓) = Cu(NO₃)₂ + 2NO₂↑ + 2H₂O'); }
+  }
+  if(hasSol('Cu') && diluteHNO3 > 0 && opts.heat){
+    const sc = solids.find(s=>s.id==='Cu'); const k=Math.min(sc.moles, get('H')/(8/3), get('NO3')/(8/3), diluteHNO3/(8/3));
+    if(k>0){ sub('H',(8/3)*k); sub('NO3',(8/3)*k); add('Cu2',k); add('NO',(2/3)*k); add('H2O',(4/3)*k); takeSol('Cu',k); addObs('铜片溶解，溶液变蓝，产生无色气体（NO↑，遇空气变红棕色）。'); addEq('3Cu + 8HNO₃(稀) --△--> 3Cu(NO₃)₂ + 2NO↑ + 4H₂O'); }
+  }
+  if(get('NO') > 0 && (gasO2 || get('O2')>0)){ addObs('无色气体在空气中变为红棕色：NO 被氧化成 NO₂。'); addEq('2NO + O₂ = 2NO₂'); add('NO2', 0.01); }
+  if(get('NO2') > 0 && anyWater){ addObs('红棕色气体溶于水，生成硝酸和 NO。'); addEq('3NO₂ + H₂O = 2HNO₃ + NO'); add('H', 0.01); add('NO', 0.005); }
+  if((hasSym('Fe') || hasSym('Al')) && (concH2SO4 > 0 || concHNO3 > 0) && !opts.heat){ addObs('常温下铁/铝遇到浓硫酸或浓硝酸会发生钝化，表面生成致密氧化膜，不再继续反应。'); }
+  // NH3
+  if(gNH3 && gO2 && opts.heat){ addObs('氨的催化氧化：铂丝保持红热，生成无色气体（NO，遇空气变红棕色）和水。'); addEq('4NH₃ + 5O₂ --催化剂,△--> 4NO + 6H₂O'); add('NO', 0.02); addObs('生成的无色 NO 遇空气变红棕色（2NO + O₂ = 2NO₂）。'); addEq('2NO + O₂ = 2NO₂'); }
+  if(gNH3 && get('H') > 0 && get('Cl') > 0){ addObs('氨气与氯化氢相遇产生白烟（NH₄Cl 固体小颗粒）。'); addEq('NH₃ + HCl = NH₄Cl'); add('NH4', 0.02); }
+  // 有机
+  if(gasCH4 && gCl2){ addObs('甲烷与氯气在光照下发生取代反应：黄绿色逐渐变浅，生成油状液滴（CH₂Cl₂、CHCl₃、CCl₄ 等）和 HCl 白雾。'); addEq('CH₄ + Cl₂ --光照--> CH₃Cl + HCl（继续取代，生成 CH₂Cl₂、CHCl₃、CCl₄）'); }
+  if(gasC2H4 && (hasBr2water || get('Br2')>0)){ addObs('溴水褪色（乙烯与溴发生加成反应）。'); addEq('CH₂=CH₂ + Br₂ → CH₂Br—CH₂Br'); }
+  if(hasMiscible && gO2 && hasSol('Cu') && opts.heat){ addObs('乙醇蒸气在铜催化下被氧化，有刺激性气味（乙醛）。'); addEq('2C₂H₅OH + O₂ --Cu,△--> 2CH₃CHO + 2H₂O'); }
+  if(get('HAc') > 0 && hasMiscible && concH2SO4 > 0 && opts.heat){ addObs('乙酸与乙醇在浓硫酸催化下酯化：有果香味的油状液体（乙酸乙酯）浮在上层。'); addEq('CH₃COOH + C₂H₅OH ⇌ CH₃COOC₂H₅ + H₂O（浓硫酸、△）'); }
+  if(hasSol('glucose') && get('Ag') > 0 && get('NH3') > 2*get('Ag') && opts.heat){ addObs('银镜反应：试管内壁出现光亮的银镜。'); addEq('葡萄糖 + 2[Ag(NH₃)₂]⁺ + 2OH⁻ --△--> 葡萄糖酸根 + 2Ag↓ + 4NH₃ + H₂O'); }
+  if(hasSol('glucose') && get('Cu2') > 0 && get('OH') > 0 && opts.heat){ addObs('生成砖红色沉淀（Cu₂O），溶液由蓝色变浅。'); addEq('C₆H₁₂O₆ + 2Cu(OH)₂ --△--> C₆H₁₂O₇ + Cu₂O↓ + 2H₂O'); }
+  if(hasStarch && hasIodine){ addObs('溶液变蓝色（淀粉遇碘变蓝）。'); }
+  if(hasStarch && opts.heat && get('H') > 0){ addObs('淀粉在稀硫酸催化、加热条件下水解，最终生成葡萄糖。'); addEq('(C₆H₁₀O₅)ₙ + nH₂O --稀H₂SO₄,△--> nC₆H₁₂O₆'); }
+  if(hasProtein && (opts.heat || get('Cu2')>0 || get('Pb')>0 || get('Ag')>0)){ addObs('蛋白质变性凝固（加热、重金属盐等使蛋白质变性，是不可逆过程）。'); }
+  if(hasGrease && get('OH') > 0 && opts.heat){ addObs('油脂在碱性条件下水解（皂化反应），生成高级脂肪酸钠（肥皂）和甘油。'); addEq('油脂 + 3NaOH --△--> 3高级脂肪酸钠 + 甘油'); }
+  if(get('H2O2') > 0 && hasSol('MnO2')){ addObs('加入 MnO₂ 后迅速产生大量气泡，带火星的木条复燃（O₂↑）。'); addEq('2H₂O₂ --MnO₂--> 2H₂O + O₂↑'); }
   /* ---------- 沉淀（迭代） ---------- */
   let changed = true, guard = 0;
   const pptNames = [];
@@ -438,6 +615,21 @@ function simulate(items, opts){
         }
       }
     }
+  }
+
+  /* ---------- 沉淀后的特征现象 ---------- */
+  if(pptNames.includes('Fe(OH)₂') && (gasO2 || get('O2') > 0)){
+    addObs('白色 Fe(OH)₂ 沉淀迅速变成灰绿色，最终变成红褐色（Fe(OH)₃）。');
+    addEq('4Fe(OH)₂ + O₂ + 2H₂O = 4Fe(OH)₃');
+  }
+  if(opts.heat && pptNames.includes('Fe(OH)₃')){
+    addObs('红褐色 Fe(OH)₃ 受热分解，生成红棕色 Fe₂O₃ 固体和水。');
+    addEq('2Fe(OH)₃ --△--> Fe₂O₃ + 3H₂O');
+  }
+  if(pptNames.includes('Al(OH)₃') && get('OH') > 0){
+    addObs('Al(OH)₃ 沉淀溶于过量强碱，生成偏铝酸盐（两性氢氧化物）。');
+    addEq('Al(OH)₃ + OH⁻ = AlO₂⁻ + 2H₂O');
+    const _i = pptNames.indexOf('Al(OH)₃'); if(_i >= 0) pptNames.splice(_i, 1);
   }
   // 沉淀溶解：过量 NH3 溶 AgCl
   if(get('Ag')>0 && get('NH3')>2*get('Ag') && pptNames.includes('AgCl')){
