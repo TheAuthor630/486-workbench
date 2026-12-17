@@ -303,7 +303,7 @@ details[open] summary{margin-bottom:8px}
   }
 
   function renderReport(){
-    if(curTab!=='hist_obj' && curTab!=='inorg'){ show('report', false); return; }
+    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze'){ show('report', false); return; }
     var sub = subOf(curTab);
     var ch = $('chSel') ? $('chSel').value : '';
     var s = getSess(sub, ch);
