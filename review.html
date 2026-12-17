@@ -146,7 +146,11 @@ details[open] summary{margin-bottom:8px}
   function rec(q, ok){ var r=store[q.id]||{n:0,ok:0}; r.n++; if(ok) r.ok++; store[q.id]=r; save(); }
   function isWrong(q){ var r=store[q.id]; return r && r.ok < r.n && r.n>0 ? r.ok===0 : false; }
 
-  var curTab='hist_obj', pool=[], cur=null, answered=false, sel=[], shuffled=false, curIdx=0;
+  var curTab='hist_obj', pool=[], cur=null, answered=false, sel=[], shuffled=true, curIdx=0;
+  try{ var sv = localStorage.getItem('review486.shuffle'); if(sv !== null) shuffled = (sv === '1'); }catch(e){}
+  function shuffleArr(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function updateShuffleBtn(){ var b=$('btnShuffle'); if(b) b.textContent = shuffled ? '随机：开' : '随机：关'; }
+  function setShuffled(v){ shuffled=v; try{ localStorage.setItem('review486.shuffle', v?'1':'0'); }catch(e){} updateShuffleBtn(); }
 
   function $(id){ return document.getElementById(id); }
   function show(id,on){ $(id).classList.toggle('hide', !on); }
@@ -157,7 +161,13 @@ details[open] summary{margin-bottom:8px}
     var ch=$('chSel').value, ty=$('typeSel').value;
     if(ch) arr = arr.filter(function(q){ return q.ch===ch; });
     if(ty) arr = arr.filter(function(q){ return q.type===ty; });
-    if(shuffled) arr = arr.slice().sort(function(){ return Math.random()-0.5; });
+    if(shuffled){
+      arr = arr.slice();
+      var unseen = arr.filter(function(q){ return !store[q.id]; });
+      var seen = arr.filter(function(q){ return !!store[q.id]; });
+      shuffleArr(unseen); shuffleArr(seen);
+      arr = unseen.concat(seen);
+    }
     pool = arr; curIdx = 0;
     var total = arr.length, done = arr.filter(function(q){ return store[q.id]; }).length;
     $('progressTxt').textContent = done+' / '+total;
@@ -344,7 +354,6 @@ details[open] summary{margin-bottom:8px}
       var chs=[]; bank.filter(function(q){return q.sub===sub;}).forEach(function(q){ if(q.ch && chs.indexOf(q.ch)<0) chs.push(q.ch); });
       var selEl=$('chSel'); selEl.innerHTML='<option value="">全部章节</option>'+chs.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
       $('typeSel').style.display = sub==='inorg'? 'none':'';
-      shuffled=false;
       buildAll(); renderQ();
     }
     if(t==='hist_essay') renderEssay();
@@ -353,7 +362,7 @@ details[open] summary{margin-bottom:8px}
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){ b.onclick=function(){ setTab(b.dataset.t); }; });
-  $('btnShuffle').onclick = function(){ shuffled=true; buildAll(); renderQ(); };
+  $('btnShuffle').onclick = function(){ setShuffled(!shuffled); buildAll(); renderQ(); };
   $('btnReset').onclick = function(){ if(confirm('清空这一页的答题记录？本次统计也一起清掉。')){
     var sub=subOf(curTab); var ch=$('chSel').value;
     bank.filter(function(q){return q.sub===sub && (!ch || q.ch===ch);}).forEach(function(q){ delete store[q.id]; });
@@ -362,9 +371,10 @@ details[open] summary{margin-bottom:8px}
     buildAll(); renderQ(); } };
   $('btnReport').onclick = function(){ var box=$('report'); if(box.classList.contains('hide')) renderReport(); else show('report', false); };
   $('btnSubmit').onclick = submit;
+  updateShuffleBtn();
   $('btnNext').onclick = function(){ if(!pool.length) return; curIdx=(curIdx+1)%pool.length; renderQ(); };
-  $('chSel').onchange = function(){ shuffled=false; buildAll(); renderQ(); };
-  $('typeSel').onchange = function(){ shuffled=false; buildAll(); renderQ(); };
+  $('chSel').onchange = function(){ buildAll(); renderQ(); };
+  $('typeSel').onchange = function(){ buildAll(); renderQ(); };
   document.addEventListener('keydown', function(e){
     if(curTab!=='hist_obj' && curTab!=='inorg') return;
     if(e.key==='Enter'){ e.preventDefault(); if(answered) $('btnNext').click(); else submit(); }
