@@ -108,7 +108,7 @@ details[open] summary{margin-bottom:8px}
 (function(){
   var R = window.REVIEW || {hist:{bank:[],essay:[]},sixiu:{reading:[]},inorg:{tf:[]}};
   var bank = [];
-  R.hist.bank.forEach(function(q,i){ bank.push({id:'h'+i, sub:'hist', type:q.type, ch:q.ch||'', q:q.q, opts:q.opts||{}, ans:q.ans}); });
+  R.hist.bank.forEach(function(q,i){ var op=q.opts||{}; if(q.type==='tf' && !Object.keys(op).length){ op={T:'正确 √',F:'错误 ×'}; } bank.push({id:'h'+i, sub:'hist', type:q.type, ch:q.ch||'', q:q.q, opts:op, ans:q.ans}); });
   R.inorg.tf.forEach(function(q,i){ bank.push({id:'n'+i, sub:'inorg', type:'tf', ch:q.set||'', q:q.q, opts:{T:'正确 √',F:'错误 ×'}, ans:q.ans}); });
   var KEY = 'review486.v1';
   var store = {};
