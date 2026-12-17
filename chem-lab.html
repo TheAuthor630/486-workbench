@@ -170,7 +170,8 @@
     '青色':[80,196,200], '灰蓝色':[140,156,180], '浅灰色':[200,202,206],
     '棕色':[150,102,60], '褐色':[120,78,40], '天蓝色':[150,200,240],
     '蓝色带绿':[110,170,190], '紫蓝':[120,110,210], '绿色带蓝':[110,180,160],
-    '浅棕':[200,160,120], '棕红':[160,80,50], '橙红':[222,88,52]
+    '浅棕':[200,160,120], '棕红':[160,80,50], '橙红':[222,88,52],
+    '银白色':[196,198,204], '灰黑色':[72,74,80], '紫黑色':[70,50,88], '浅灰色':[160,162,168]
   };
   const COLOR_FALLBACK = [
     ['无色', [214,236,246]], ['橙红', [222,88,52]], ['砖红', [176,74,48]], ['紫红', [186,92,196]],
@@ -197,6 +198,21 @@
   PPT_COLOR['Cu(s)'] = '红色';
   PPT_COLOR['Cu'] = '红色';
 
+  // 固体（单质、氧化物等）的颜色
+  const SOLID_COLOR = {
+    Cu:'紫红色', Fe:'银白色', Zn:'银白色', Mg:'银白色', Al:'银白色', Na:'银白色', K:'银白色', Ca:'银白色', Li:'银白色',
+    C:'黑色', S:'淡黄色', P:'红色', Si:'灰黑色',
+    Na2O2:'淡黄色', CaCO3:'白色', MnO2:'黑色', Fe2O3:'红棕色', CuO:'黑色', CaO:'白色',
+    Al2O3:'白色', SiO2:'白色', glucose:'白色', iodine:'紫黑色',
+    CuSO4:'白色', Na2CO3:'白色', NaHCO3:'白色', KClO3:'白色', KMnO4:'紫黑色', K2Cr2O7:'橙红色'
+  };
+  function solidColorOf(r){
+    if(!r) return '浅灰色';
+    if(r.id && SOLID_COLOR[r.id]) return SOLID_COLOR[r.id];
+    if(r.elem && SOLID_COLOR[r.elem]) return SOLID_COLOR[r.elem];
+    return r.color || '浅灰色';
+  }
+
   function parseResult(res){
     const obs = (res && res.obs) || [];
     const eqs = (res && res.eqs) || [];
@@ -204,7 +220,7 @@
     // 沉淀
     const ppts = [];
     for(const name in PPT_COLOR){
-      if(joined.includes(name) || joined.includes(name.replace('₂','2').replace('₃','3').replace('₄','4'))){
+      if(joined.includes(name + '↓') || joined.includes(name.replace('₂','2').replace('₃','3').replace('₄','4') + '↓')){
         const cname = PPT_COLOR[name];
         if(!ppts.some(p => p.name === name)) ppts.push({ name, color: cname, rgb: rgbOf(cname) });
       }
@@ -222,7 +238,8 @@
     let solRgb = rgbOf(solColorText);
     if(indicator && indicator !== '无色' && !layers.length) solRgb = rgbOf(indicator, solRgb);
     return { obs, eqs, ppts, gas, isColloid, isEmulsion, solColorText,
-             solRgb, pH: res ? res.pH : null, kind: res ? res.kind : '溶液', layers, indicator };
+             solRgb, pH: res ? res.pH : null, kind: res ? res.kind : '溶液', layers, indicator,
+             solids: (res && res.solids) || [] };
   }
 
   /* ---------------- 学情记录与日志 ---------------- */
@@ -235,6 +252,7 @@
     pr.eqs.forEach(e => rows.push('<div class="obs eq">' + e + '</div>'));
     let meta = '读数：' + (pr.solColorText || '无色') + (pr.pH!=null ? ' ｜ pH≈' + pr.pH : '');
     if(pr.ppts.length) meta += ' ｜ 沉淀：' + [...new Set(pr.ppts.map(p=>p.name+'('+p.color+')'))].join('、');
+    if(pr.solids && pr.solids.length) meta += ' ｜ 固体：' + pr.solids.map(sl=>sl.name+'('+solidColorOf(R[sl.id])+')').join('、');
     if(pr.isColloid) meta += ' ｜ 胶体';
     if(pr.isEmulsion) meta += ' ｜ 乳浊液';
     if(pr.layers.length) meta += ' ｜ 分层：' + pr.layers.map(l=>l.name + '(' + l.color + ')').join(' / ');
@@ -498,10 +516,11 @@
       }
     }
     // 固体（块状/粉末，带下落动画）
-    const sols = (v.items||[]).filter(it => { const r = R[it.id]; return r && (r.solid || r.kind==='metal'); });
+    const _remain = (v.res && v.res.solids) ? new Set(v.res.solids.map(sl=>sl.id)) : null;
+    const sols = (v.items||[]).filter(it => { const r = R[it.id]; return r && (r.solid || r.kind==='metal') && (!_remain || _remain.has(it.id)); });
     const now = performance.now();
     sols.forEach((it, si) => {
-      const r = R[it.id]; const col = rgbOf(r.color, [190,190,190]);
+      const r = R[it.id]; const col = rgbOf(solidColorOf(r), [190,190,190]);
       const baseY = by + bodyH - 4;
       const fall = Math.max(0, it.fall||0);
       const y0 = baseY - fall * bodyH * 0.55;
