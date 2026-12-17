@@ -207,6 +207,16 @@ details[open] summary{margin-bottom:8px}
     $('btnPrev').classList.toggle('hide', false);
   }
 
+  function ansFull(q){
+    var keys = (q.ans||'').split('');
+    var parts = keys.map(function(k){
+      var t = (q.opts||{})[k];
+      if(!t && q.type==='tf'){ t = (k==='T' ? '正确 √' : '错误 ×'); }
+      return t ? k+'．'+t : k;
+    });
+    return parts.join('；');
+  }
+
   function answerText(keys){
     return keys.map(function(k){ var t=cur.opts[k]; return t? k+'．'+t : k; }).join('；');
   }
@@ -311,7 +321,7 @@ details[open] summary{margin-bottom:8px}
       html += '<div class="meta" style="margin-top:10px">本次错题（'+wrongQs.length+' 题）：</div>';
       wrongQs.slice(0,30).forEach(function(id){
         var q = bank.filter(function(x){ return x.id===id; })[0];
-        if(q) html += '<div class="wrongq">'+q.q+' <span class="right-ans">答案：'+q.ans+'</span></div>';
+        if(q) html += '<div class="wrongq">'+q.q+' <span class="right-ans">答案：'+ansFull(q)+'</span></div>';
       });
       if(wrongQs.length>30) html += '<div class="meta">…还有 '+(wrongQs.length-30)+' 题</div>';
     }
@@ -338,7 +348,7 @@ details[open] summary{margin-bottom:8px}
     var html='<div class="card"><div class="meta">错题本（共 '+arr.length+' 题，点一下清掉它）</div><div class="wronglist">';
     if(!arr.length) html += '<div>还没有错题。先去刷题吧。</div>';
     arr.forEach(function(q){
-      html += '<div><b>'+q.q+'</b><br><span class="right-ans">答案：'+q.ans+'</span> <button class="act ghost" data-clear="'+q.id+'" style="margin-left:8px">移出</button></div>';
+      html += '<div><b>'+q.q+'</b><br><span class="right-ans">答案：'+ansFull(q)+'</span> <button class="act ghost" data-clear="'+q.id+'" style="margin-left:8px">移出</button></div>';
     });
     html += '</div></div>';
     $('panel-wrong').innerHTML = html;
