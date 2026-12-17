@@ -113,6 +113,7 @@ details[open] summary{margin-bottom:8px}
       <div class="bar" style="margin-top:12px">
         <button class="act solid" id="btnSubmit">提交</button>
         <button class="act ghost" id="btnDunno">我不会</button>
+        <button class="act" id="btnPrev">上一题</button>
         <button class="act" id="btnNext">下一题</button>
       </div>
     </div>
@@ -203,6 +204,7 @@ details[open] summary{margin-bottom:8px}
     $('fb').textContent=''; $('fb').className='fb';
     $('btnSubmit').classList.toggle('hide', false);
     $('btnDunno').classList.toggle('hide', false);
+    $('btnPrev').classList.toggle('hide', false);
   }
 
   function answerText(keys){
@@ -379,6 +381,7 @@ details[open] summary{margin-bottom:8px}
   $('btnDunno').onclick = function(){ submit(true); };
   updateShuffleBtn();
   $('btnNext').onclick = function(){ if(!pool.length) return; curIdx=(curIdx+1)%pool.length; renderQ(); };
+  $('btnPrev').onclick = function(){ if(!pool.length) return; curIdx=(curIdx-1+pool.length)%pool.length; renderQ(); };
   $('chSel').onchange = function(){ buildAll(); renderQ(); };
   $('typeSel').onchange = function(){ buildAll(); renderQ(); };
   document.addEventListener('keydown', function(e){
