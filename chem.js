@@ -79,6 +79,7 @@ const REAGENTS = [
   ,{ id:'iodine', name:'碘水 I₂', conc:0, ions:{}, special:'iodine' }
   ,{ id:'br2water', name:'溴水 Br₂', conc:0, ions:{}, special:'br2water' }
   ,{ id:'grease', name:'植物油（油脂）', conc:0, ions:{}, special:'grease' }
+  ,{ id:'SnCl2', name:'氯化亚锡 SnCl₂', conc:0.5, ions:{Sn2:1,Cl:2} }
 ];
 const R = {}; REAGENTS.forEach(r=>R[r.id]=r);
   function registerReagent(r){ if(!r||!r.id) return; R[r.id]=r; if(!REAGENTS.some(x=>x.id===r.id)) REAGENTS.push(r); if(r.cat && global.Chem && global.Chem.CATS){ /* filled later */ } }
@@ -122,7 +123,7 @@ const ION_COLOR = {
   Na:'无色', K:'无色', NH4:'无色', H:'无色', OH:'无色', Cl:'无色', Br:'无色',
   I:'无色', SCN:'无色', SO4:'无色', NO3:'无色', CO3:'无色', HCO3:'无色',
   S:'无色', CrO4:'黄色', C2O4:'无色', HAc:'无色', Ac:'无色', NH3:'无色',
-  Br2:'橙红色', FeCN6_3:'无色', FeCN6_4:'无色', Ni2:'绿色', Co2:'粉红色'
+  Br2:'橙红色', FeCN6_3:'无色', FeCN6_4:'无色', Ni2:'绿色', Co2:'粉红色', Sn2:'无色'
 };
 const ION_DISPLAY = {
   H:'H⁺', OH:'OH⁻', Cl:'Cl⁻', SO4:'SO₄²⁻', NO3:'NO₃⁻', Na:'Na⁺', K:'K⁺',
@@ -132,7 +133,7 @@ const ION_DISPLAY = {
   Cr2O7:'Cr₂O₇²⁻', MnO4:'MnO₄⁻', C2O4:'C₂O₄²⁻', HAc:'HAc', Ac:'Ac⁻',
   I2:'I₂', O2:'O₂', Br2:'Br₂', Ni2:'Ni²⁺', Co2:'Co²⁺',
   FeCN6_3:'[Fe(CN)₆]³⁻', FeCN6_4:'[Fe(CN)₆]⁴⁻',
-  Mg2:'Mg²⁺', Al3:'Al³⁺', AlO2:'AlO₂⁻', ClO:'ClO⁻', SO3:'SO₃²⁻', SiO3:'SiO₃²⁻', NO2:'NO₂', NO:'NO'
+  Mg2:'Mg²⁺', Al3:'Al³⁺', AlO2:'AlO₂⁻', ClO:'ClO⁻', SO3:'SO₃²⁻', SiO3:'SiO₃²⁻', NO2:'NO₂', NO:'NO', Sn2:'Sn²⁺', Sn4:'Sn⁴⁺'
 };
 const f = x => (Math.abs(x) < 1e-12 ? 0 : Number(x.toPrecision(4)));
 const sup = s => s;
@@ -301,6 +302,13 @@ function simulate(items, opts){
   }
 
   /* ---------- 氧化还原（常见几对） ---------- */
+  // Fe3+ + Sn2+（教材实验：0.1 mol/L FeCl3 黄色褪去）
+  if(get('Fe3')>0 && get('Sn2')>0){
+    const k = Math.min(get('Fe3')/2, get('Sn2'));
+    sub('Fe3', 2*k); sub('Sn2', k); add('Fe2', 2*k); add('Sn4', k);
+    addObs('黄色褪去，溶液变为浅绿色：Sn²⁺ 把 Fe³⁺ 还原成 Fe²⁺。');
+    addEq('2Fe³⁺ + Sn²⁺ = 2Fe²⁺ + Sn⁴⁺');
+  }
   // Fe3+ + I-
   if(get('Fe3')>0 && get('I')>0){
     const k = Math.min(get('Fe3')/2, get('I')/2);
