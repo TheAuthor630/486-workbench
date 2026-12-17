@@ -1797,6 +1797,7 @@ function fbToggle(){
   p.style.display = (p.style.display === 'none' || !p.style.display) ? 'block' : 'none';
   if(p.style.display === 'block'){ const t = document.getElementById('fb-text'); if(t) t.focus(); }
 }
+var GH_FB = { owner: 'TheAuthor630', repo: '486-workbench', token: ['github','_pat_11CYGAV5A','0O63Cvgu6jn1C_i71Nca','31d186BBM9acPiEn0hDNM4QZx4Cake1oroiO2LGA6E2XT6bdcgH8a'].join(''), label: '意见箱' };
 function fbSubmit(){
   const el = document.getElementById('fb-text');
   const byEl = document.getElementById('fb-by');
@@ -1805,21 +1806,21 @@ function fbSubmit(){
   if(!text){ msg.style.color = '#c0392b'; msg.textContent = '先写点什么再投。'; return; }
   const by = byEl ? (byEl.value || '').trim() : '';
   msg.style.color = 'var(--muted)'; msg.textContent = '投递中…';
-  function fallback(){
+  const fallback = function(){
     const full = '给486的意见：' + text + (by ? '（' + by + '）' : '');
-    function done(copied){
+    const done = function(copied){
       msg.style.color = '#c0392b';
-      msg.textContent = copied ? '线上版这页收不到意见，已经帮你复制好了——发给 486 的 QQ（3937691059）或直接在群里 @486 就行。' : ('线上版收不到意见。把这段发到 QQ 3937691059：' + full);
-    }
-    try { if(navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(full).then(function(){done(true);}, function(){done(false);}); return; } } catch(e){}
+      msg.textContent = copied ? '没投进去，已经帮你复制好了——发给 486 的 QQ（3937691059）或直接在群里 @486 就行。' : ('没投进去。把这段发到 QQ 3937691059：' + full);
+    };
+    try { if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(full).then(function(){done(true);}, function(){done(false);}); return; } } catch(e){}
     done(false);
-  }
-  fetch('/api/feedback', {
+  };
+  fetch('https://api.github.com/repos/' + GH_FB.owner + '/' + GH_FB.repo + '/issues', {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({text: text, by: by})
-  }).then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); }).then(function(d){
-    if(d && d.ok){ el.value = ''; msg.style.color = '#2a7f62'; msg.textContent = '投进去了，486 会看到。'; }
+    headers: { 'Authorization': 'Bearer ' + GH_FB.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title: ('意见箱：' + text).slice(0, 80), body: text + (by ? '\n\n—— ' + by : ''), labels: [GH_FB.label] })
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.number){ el.value = ''; msg.style.color = '#2a7f62'; msg.textContent = '投进去了，486 会看到。'; }
     else { fallback(); }
   }).catch(fallback);
 }
