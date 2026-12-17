@@ -727,6 +727,7 @@ function simulate(items, opts){
   if(hasMiscible) addObs('乙醇与水互溶，看不到分层（不是萃取剂）。');
 
   const res = finish(obs, eqs, solutionColor, pH, '溶液');
+  res.solids = solids.filter(s => s.moles > 1e-12).map(s => ({ id: s.id, name: s.name }));
   res.layers = layers;
   res.indicator = indColor;
   return res;
