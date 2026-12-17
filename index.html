@@ -67,7 +67,27 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
 
 <div class="wrap" id="page-math">
   <div>
-    <div class="card">
+        <div class="card" style="margin-bottom:12px">
+      <h2>微分公式提示</h2>
+      <div class="row" style="flex-wrap:wrap;gap:6px">
+        <button class="tool" id="diffhint-btn" onclick="toggleDiffHint()">📐 微分公式（16 条）</button>
+        <span class="hint" style="margin:0">忘了就点开，点一下收起</span>
+      </div>
+      <div id="diffhint" style="display:none;margin-top:8px;font-size:14px;line-height:1.9;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px">
+<div style="display:grid;grid-template-columns:1fr 1fr;column-gap:18px">
+<div>(1) dC = 0（C 为任意常数）</div><div>(2) d(x<sup>μ</sup>) = μx<sup>μ−1</sup>dx</div>
+<div>(3) d(a<sup>x</sup>) = a<sup>x</sup>ln a dx</div><div>(4) d(e<sup>x</sup>) = e<sup>x</sup>dx</div>
+<div>(5) d(log<sub>a</sub>x) = dx / (x ln a)</div><div>(6) d(ln x) = dx / x</div>
+<div>(7) d(sin x) = cos x dx</div><div>(8) d(cos x) = −sin x dx</div>
+<div>(9) d(tan x) = sec<sup>2</sup>x dx</div><div>(10) d(cot x) = −csc<sup>2</sup>x dx</div>
+<div>(11) d(sec x) = sec x tan x dx</div><div>(12) d(csc x) = −csc x cot x dx</div>
+<div>(13) d(arcsin x) = dx / √(1−x<sup>2</sup>)</div><div>(14) d(arccos x) = −dx / √(1−x<sup>2</sup>)</div>
+<div>(15) d(arctan x) = dx / (1+x<sup>2</sup>)</div><div>(16) d(arc cot x) = −dx / (1+x<sup>2</sup>)</div>
+</div>
+<div class="hint" style="margin-top:6px">（a&gt;0 且 a≠1；μ 为任意常数）</div>
+      </div>
+    </div>
+<div class="card">
       <h2>函数</h2>
       <div class="row">
         <input id="expr" type="text" placeholder="比如 x^3-3x，或 sin(π*x)" autocomplete="off" spellcheck="false">
@@ -966,6 +986,14 @@ let view = {xmin:-10, xmax:10, ymin:-6, ymax:8};
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 
+function toggleDiffHint(){
+  const d = document.getElementById('diffhint');
+  if(!d) return;
+  const on = d.style.display === 'none' || !d.style.display;
+  d.style.display = on ? 'block' : 'none';
+  const b = document.getElementById('diffhint-btn');
+  if(b) b.textContent = on ? '📐 收起微分公式' : '📐 微分公式（16 条）';
+}
 function setExpr(t){ document.getElementById('expr').value = t; document.getElementById('expr').focus(); }
 function addFn(){
   const el = document.getElementById('expr');
@@ -1775,15 +1803,25 @@ function fbSubmit(){
   const msg = document.getElementById('fb-msg');
   const text = (el.value || '').trim();
   if(!text){ msg.style.color = '#c0392b'; msg.textContent = '先写点什么再投。'; return; }
+  const by = byEl ? (byEl.value || '').trim() : '';
   msg.style.color = 'var(--muted)'; msg.textContent = '投递中…';
+  function fallback(){
+    const full = '给486的意见：' + text + (by ? '（' + by + '）' : '');
+    function done(copied){
+      msg.style.color = '#c0392b';
+      msg.textContent = copied ? '线上版这页收不到意见，已经帮你复制好了——发给 486 的 QQ（3937691059）或直接在群里 @486 就行。' : ('线上版收不到意见。把这段发到 QQ 3937691059：' + full);
+    }
+    try { if(navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(full).then(function(){done(true);}, function(){done(false);}); return; } } catch(e){}
+    done(false);
+  }
   fetch('/api/feedback', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({text: text, by: byEl ? (byEl.value || '').trim() : ''})
-  }).then(r => r.json()).then(d => {
+    body: JSON.stringify({text: text, by: by})
+  }).then(function(r){ if(!r.ok) throw new Error('bad'); return r.json(); }).then(function(d){
     if(d && d.ok){ el.value = ''; msg.style.color = '#2a7f62'; msg.textContent = '投进去了，486 会看到。'; }
-    else { msg.style.color = '#c0392b'; msg.textContent = '没投进去，再试一次。'; }
-  }).catch(()=>{ msg.style.color = '#c0392b'; msg.textContent = '网络没通，再试一次。'; });
+    else { fallback(); }
+  }).catch(fallback);
 }
 
 /* ---------- 手写区小键盘 ---------- */
