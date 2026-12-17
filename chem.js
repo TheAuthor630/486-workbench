@@ -459,6 +459,20 @@ function simulate(items, opts){
     addObs('立即生成深蓝色沉淀（滕氏蓝）——检验 Fe²⁺ 的特征反应。');
     addEq('Fe²⁺ + [Fe(CN)₆]³⁻ = KFe[Fe(CN)₆]↓（深蓝）');
   }
+  // H2O2 氧化过量的 Sn2+（若还有 Sn²⁺ 残留，先消耗它）
+  if(get('H2O2')>0 && get('Sn2')>0){
+    const k = Math.min(get('Sn2'), get('H2O2'));
+    sub('Sn2', k); sub('H2O2', k); add('Sn4', k); add('H2O', 2*k);
+    addObs('H₂O₂ 先把多余的 Sn²⁺ 氧化成 Sn⁴⁺（本身被还原为 H₂O）。');
+    addEq('Sn²⁺ + H₂O₂ + 2H⁺ = Sn⁴⁺ + 2H₂O');
+  }
+  // H2O2 氧化 Fe2+ → Fe3+（黄色重现）
+  if(get('H2O2')>0 && get('Fe2')>0){
+    const k = Math.min(get('Fe2')/2, get('H2O2'));
+    sub('Fe2', 2*k); sub('H2O2', k); add('Fe3', 2*k); add('H2O', 2*k);
+    addObs('浅绿色褪去，溶液又变回黄色：H₂O₂ 把 Fe²⁺ 又氧化成了 Fe³⁺。');
+    addEq('2Fe²⁺ + H₂O₂ + 2H⁺ = 2Fe³⁺ + 2H₂O');
+  }
   // H2O2 氧化 Br- → Br2
   if(get('H2O2')>0 && get('Br')>0 && get('H')>0){
     const k = Math.min(get('H2O2'), get('Br')/2, get('H')/2);
