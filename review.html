@@ -48,6 +48,21 @@ details[open] summary{margin-bottom:8px}
 .hide{display:none}
 .right-ans{color:var(--good);font-weight:600}
 .bad-ans{color:var(--bad);font-weight:600}
+
+.report h3{margin:2px 0 10px;font-size:16px}
+.rgrid{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+.rstat{min-width:92px}
+.rstat .big{font-size:26px;font-weight:700;color:var(--accent);line-height:1.2}
+.rstat .lab{font-size:12px;color:var(--sub)}
+.bars{flex:1;min-width:240px;margin-top:10px}
+.barrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.barrow .bl{flex:0 0 62px;color:var(--sub)}
+.barrow .bt{flex:1;height:16px;background:#efe8dd;border-radius:8px;overflow:hidden}
+.barrow .bt i{display:block;height:100%;background:var(--good);border-radius:8px}
+.barrow .bt i.low{background:var(--bad)}
+.barrow .bv{flex:0 0 96px;text-align:right;color:var(--sub)}
+.tag.tagbad{border-color:var(--bad);color:var(--bad)}
+.wrongq{font-size:13px;padding:4px 0;border-bottom:1px dashed var(--line)}
 </style>
 </head>
 <body>
@@ -83,11 +98,13 @@ details[open] summary{margin-bottom:8px}
         </select>
         <button class="act" id="btnShuffle">随机</button>
         <button class="act ghost" id="btnReset">清空本页进度</button>
+        <button class="act" id="btnReport">本次报告</button>
         <span class="meta" id="progressTxt"></span>
       </div>
       <div class="progress"><i id="progressBar"></i></div>
       <div class="meta" id="stat"></div>
     </div>
+    <div class="card report hide" id="report"></div>
     <div class="card" id="qcard">
       <div class="meta" id="qmeta"></div>
       <div class="qtext" id="qtext"></div>
@@ -106,25 +123,36 @@ details[open] summary{margin-bottom:8px}
 </div>
 <script src="review-data.js"></script>
 <script>
+
 (function(){
   var R = window.REVIEW || {hist:{bank:[],essay:[]},sixiu:{reading:[]},inorg:{tf:[]}};
   var bank = [];
   R.hist.bank.forEach(function(q,i){ var op=q.opts||{}; if(q.type==='tf' && !Object.keys(op).length){ op={T:'正确 √',F:'错误 ×'}; } bank.push({id:'h'+i, sub:'hist', type:q.type, ch:q.ch||'', q:q.q, opts:op, ans:q.ans}); });
   R.inorg.tf.forEach(function(q,i){ bank.push({id:'n'+i, sub:'inorg', type:'tf', ch:q.set||'', q:q.q, opts:{T:'正确 √',F:'错误 ×'}, ans:q.ans}); });
+
   var KEY = 'review486.v1';
+  var SKEY = 'review486.sess.v1';
   var store = {};
   try{ store = JSON.parse(localStorage.getItem(KEY)||'{}') || {}; }catch(e){ store = {}; }
   function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+  var sess = {};
+  try{ sess = JSON.parse(localStorage.getItem(SKEY)||'{}') || {}; }catch(e){ sess = {}; }
+  function saveSess(){ try{ localStorage.setItem(SKEY, JSON.stringify(sess)); }catch(e){} }
+
+  function subOf(t){ return t==='inorg' ? 'inorg' : 'hist'; }
+  function sessKey(sub, ch){ return sub+'|'+(ch||''); }
+  function getSess(sub, ch){ var k=sessKey(sub,ch); if(!sess[k]) sess[k]={att:[]}; return sess[k]; }
+  function typeName(t){ return {single:'单选', multi:'多选', tf:'判断'}[t]||t; }
   function rec(q, ok){ var r=store[q.id]||{n:0,ok:0}; r.n++; if(ok) r.ok++; store[q.id]=r; save(); }
   function isWrong(q){ var r=store[q.id]; return r && r.ok < r.n && r.n>0 ? r.ok===0 : false; }
 
-  var curTab='hist_obj', pool=[], cur=null, answered=false, sel=[], shuffled=false;
+  var curTab='hist_obj', pool=[], cur=null, answered=false, sel=[], shuffled=false, curIdx=0;
 
   function $(id){ return document.getElementById(id); }
   function show(id,on){ $(id).classList.toggle('hide', !on); }
 
   function buildAll(){
-    var sub = curTab==='inorg' ? 'inorg' : 'hist';
+    var sub = subOf(curTab);
     var arr = bank.filter(function(q){ return q.sub===sub; });
     var ch=$('chSel').value, ty=$('typeSel').value;
     if(ch) arr = arr.filter(function(q){ return q.ch===ch; });
@@ -134,12 +162,9 @@ details[open] summary{margin-bottom:8px}
     var total = arr.length, done = arr.filter(function(q){ return store[q.id]; }).length;
     $('progressTxt').textContent = done+' / '+total;
     $('progressBar').style.width = total? Math.round(done/total*100)+'%' : '0';
-    var ansN=0, okN=0;
-    arr.forEach(function(q){ var r=store[q.id]; if(r){ ansN+=r.n; okN+=r.ok; } });
-    $('stat').textContent = '已答 '+ansN+' 题次，正确率 '+(ansN? Math.round(okN/ansN*100)+'%' : '—');
-    $('btnSubmit').classList.toggle('hide', false);
+    buildStatsOnly();
+    renderReport();
   }
-  var curIdx=0;
 
   function renderQ(){
     if(!pool.length){ $('qmeta').textContent=''; $('qtext').textContent='这个筛选下没有题目。';
@@ -149,7 +174,7 @@ details[open] summary{margin-bottom:8px}
     var tn = {single:'单选', multi:'多选', tf:'判断'}[cur.type]||'';
     var r = store[cur.id];
     $('qmeta').innerHTML = '<span class="tag">'+tn+'</span>'+(cur.ch?'<span class="tag">'+cur.ch+'</span>':'')+
-      (r? '<span class="meta">上次：'+r.ok+'/'+r.n+'</span>' : '');
+      (r? '<span class="meta">累计：'+r.ok+'/'+r.n+'</span>' : '');
     $('qtext').textContent = cur.q;
     var keys = Object.keys(cur.opts);
     var html='';
@@ -165,33 +190,116 @@ details[open] summary{margin-bottom:8px}
       };
     });
     $('fb').textContent=''; $('fb').className='fb';
-    $('btnSubmit').classList.toggle('hide', cur.type==='single'||cur.type==='tf'? false:false);
+    $('btnSubmit').classList.toggle('hide', false);
+  }
+
+  function answerText(keys){
+    return keys.map(function(k){ var t=cur.opts[k]; return t? k+'．'+t : k; }).join('；');
   }
 
   function submit(){
     if(!cur || answered) return;
     if(!sel.length){ $('fb').textContent='先选一个再提交。'; $('fb').className='fb'; return; }
-    var ans = cur.type==='multi' ? sel.slice().sort().join('') : sel[0];
-    var ok = ans===cur.ans;
+    var correctKeys = cur.ans.split('');
+    var sortedSel = sel.slice().sort();
+    var ok = (cur.type==='multi') ? sortedSel.join('')===cur.ans : sel[0]===cur.ans;
     answered = true; rec(cur, ok);
+    var s = getSess(cur.sub, cur.ch);
+    s.att.push({id:cur.id, t:cur.type, ok:ok});
+    saveSess();
+
     Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(b){
       var k=b.dataset.k; b.classList.remove('sel');
-      if(cur.ans.indexOf(k)>=0) b.classList.add('right');
-      if(sel.indexOf(k)>=0 && cur.ans.indexOf(k)<0) b.classList.add('wrong');
+      var isCor = correctKeys.indexOf(k)>=0, isPick = sel.indexOf(k)>=0;
+      if(isCor) b.classList.add('right');
+      if(isPick && !isCor) b.classList.add('wrong');
       var mk=document.createElement('span'); mk.className='mk';
-      mk.textContent = cur.ans.indexOf(k)>=0 ? '√ 正确答案' : (sel.indexOf(k)>=0?'× 你的选择':'');
+      if(isCor && isPick) mk.textContent='√ 你选的，正确';
+      else if(isCor) mk.textContent = (cur.type==='multi' && !isPick) ? '正确答案（漏选）' : '正确答案';
+      else if(isPick) mk.textContent='× 你选的，不对';
+      else mk.textContent='';
       b.appendChild(mk);
     });
-    $('fb').textContent = ok ? '✓ 对了。' : '✗ 错了，正确答案是 '+cur.ans+'。';
+
+    var fbTxt;
+    if(ok){
+      fbTxt = '✓ 答对了。正确答案：' + answerText(correctKeys) + '。';
+    } else {
+      var picked = sel.slice().sort();
+      var missed = correctKeys.filter(function(k){ return picked.indexOf(k)<0; });
+      var extraPick = picked.filter(function(k){ return correctKeys.indexOf(k)<0; });
+      fbTxt = '✗ 错了。正确答案：' + answerText(correctKeys) + '。';
+      if(cur.type==='multi'){
+        fbTxt += ' 你选了：' + (picked.length? picked.join('、') : '（空）') + '。';
+        if(missed.length) fbTxt += ' 漏选：' + missed.join('、') + '。';
+        if(extraPick.length) fbTxt += ' 错选：' + extraPick.join('、') + '。';
+      } else {
+        fbTxt += ' 你选了：' + sel[0] + '（不对）。';
+      }
+    }
+    $('fb').textContent = fbTxt;
     $('fb').className = 'fb '+(ok?'good':'bad');
-    var r=store[cur.id]; $('qmeta').innerHTML += ' <span class="meta">（'+r.ok+'/'+r.n+'）</span>';
+    var r=store[cur.id]; $('qmeta').innerHTML += ' <span class="meta">累计（'+r.ok+'/'+r.n+'）</span>';
     buildStatsOnly();
+    renderReport();
+    // 本章刷完后自动把报告亮出来
+    var ch=$('chSel').value;
+    var totalQ = bank.filter(function(q){ return q.sub===cur.sub && (!ch || q.ch===ch); }).length;
+    var s2 = getSess(cur.sub, cur.ch);
+    var seen={}; s2.att.forEach(function(a){ seen[a.id]=1; });
+    if(totalQ>0 && Object.keys(seen).length>=totalQ) show('report', true);
   }
+
   function buildStatsOnly(){
-    var sub = curTab==='inorg' ? 'inorg' : 'hist';
+    var sub = subOf(curTab);
     var arr = bank.filter(function(q){ return q.sub===sub; });
     var ansN=0, okN=0; arr.forEach(function(q){ var r=store[q.id]; if(r){ ansN+=r.n; okN+=r.ok; } });
     $('stat').textContent = '已答 '+ansN+' 题次，正确率 '+(ansN? Math.round(okN/ansN*100)+'%' : '—');
+  }
+
+  function renderReport(){
+    if(curTab!=='hist_obj' && curTab!=='inorg'){ show('report', false); return; }
+    var sub = subOf(curTab);
+    var ch = $('chSel') ? $('chSel').value : '';
+    var s = getSess(sub, ch);
+    var att = s.att || [];
+    var box = $('report');
+    if(!att.length){ box.innerHTML=''; show('report', false); return; }
+    var wrongN=0, byT={};
+    var seen={}; var wrongQs=[];
+    att.forEach(function(a){
+      if(!byT[a.t]) byT[a.t]={n:0,ok:0};
+      byT[a.t].n++; if(a.ok) byT[a.t].ok++; else wrongN++;
+      if(!seen[a.id]){ seen[a.id]=1; if(!a.ok) wrongQs.push(a.id); }
+    });
+    var acc = Math.round((att.length-wrongN)/att.length*100);
+    var totalQ = bank.filter(function(q){ return q.sub===sub && (!ch || q.ch===ch); }).length;
+    var doneQ = Object.keys(seen).length;
+    var types = Object.keys(byT).sort();
+    // 常错题型：错误率最高的题型（至少答过一题）
+    var worst=null, worstRate=-1;
+    types.forEach(function(t){ var r=(byT[t].n-byT[t].ok)/byT[t].n; if(byT[t].n>=2 && r>worstRate){ worstRate=r; worst=t; } });
+    var html = '<h3>本章报告 · '+(ch||'全部章节')+'</h3>';
+    html += '<div class="meta">本次作答 '+att.length+' 题次，覆盖 '+doneQ+' / '+totalQ+' 题'+(worst? '；<span class="tag tagbad">常错题型：'+typeName(worst)+'</span>' : '')+'</div>';
+    html += '<div class="rgrid"><div class="rstat"><div class="big">'+acc+'%</div><div class="lab">正确率</div></div>'+
+            '<div class="rstat"><div class="big" style="color:var(--bad)">'+wrongN+'</div><div class="lab">错题次数</div></div>'+
+            '<div class="rstat"><div class="big">'+doneQ+'</div><div class="lab">已做题目</div></div></div>';
+    html += '<div class="bars">';
+    types.forEach(function(t){
+      var n=byT[t].n, ok=byT[t].ok, pc = n? Math.round(ok/n*100) : 0;
+      html += '<div class="barrow"><div class="bl">'+typeName(t)+'</div><div class="bt"><i class="'+(pc<60?'low':'')+'" style="width:'+pc+'%"></i></div><div class="bv">'+pc+'%（'+ok+'/'+n+'）</div></div>';
+    });
+    html += '</div>';
+    if(wrongQs.length){
+      html += '<div class="meta" style="margin-top:10px">本次错题（'+wrongQs.length+' 题）：</div>';
+      wrongQs.slice(0,30).forEach(function(id){
+        var q = bank.filter(function(x){ return x.id===id; })[0];
+        if(q) html += '<div class="wrongq">'+q.q+' <span class="right-ans">答案：'+q.ans+'</span></div>';
+      });
+      if(wrongQs.length>30) html += '<div class="meta">…还有 '+(wrongQs.length-30)+' 题</div>';
+    }
+    box.innerHTML = html;
+    show('report', true);
   }
 
   function renderEssay(){
@@ -232,10 +340,9 @@ details[open] summary{margin-bottom:8px}
     show('panel-sixiu', t==='sixiu');
     show('panel-wrong', t==='wrong');
     if(isQuiz){
-      // chapter options
-      var sub = (t==='inorg')?'inorg':'hist';
+      var sub = subOf(t);
       var chs=[]; bank.filter(function(q){return q.sub===sub;}).forEach(function(q){ if(q.ch && chs.indexOf(q.ch)<0) chs.push(q.ch); });
-      var sel=$('chSel'); sel.innerHTML='<option value="">全部章节</option>'+chs.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
+      var selEl=$('chSel'); selEl.innerHTML='<option value="">全部章节</option>'+chs.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
       $('typeSel').style.display = sub==='inorg'? 'none':'';
       shuffled=false;
       buildAll(); renderQ();
@@ -247,7 +354,13 @@ details[open] summary{margin-bottom:8px}
 
   Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){ b.onclick=function(){ setTab(b.dataset.t); }; });
   $('btnShuffle').onclick = function(){ shuffled=true; buildAll(); renderQ(); };
-  $('btnReset').onclick = function(){ if(confirm('清空这一页的答题记录？')){ var sub=(curTab==='inorg')?'inorg':'hist'; bank.filter(function(q){return q.sub===sub;}).forEach(function(q){ delete store[q.id]; }); save(); buildAll(); renderQ(); } };
+  $('btnReset').onclick = function(){ if(confirm('清空这一页的答题记录？本次统计也一起清掉。')){
+    var sub=subOf(curTab); var ch=$('chSel').value;
+    bank.filter(function(q){return q.sub===sub && (!ch || q.ch===ch);}).forEach(function(q){ delete store[q.id]; });
+    save();
+    sess[sessKey(sub,ch)] = {att:[]}; saveSess();
+    buildAll(); renderQ(); } };
+  $('btnReport').onclick = function(){ var box=$('report'); if(box.classList.contains('hide')) renderReport(); else show('report', false); };
   $('btnSubmit').onclick = submit;
   $('btnNext').onclick = function(){ if(!pool.length) return; curIdx=(curIdx+1)%pool.length; renderQ(); };
   $('chSel').onchange = function(){ shuffled=false; buildAll(); renderQ(); };
@@ -255,8 +368,11 @@ details[open] summary{margin-bottom:8px}
   document.addEventListener('keydown', function(e){
     if(curTab!=='hist_obj' && curTab!=='inorg') return;
     if(e.key==='Enter'){ e.preventDefault(); if(answered) $('btnNext').click(); else submit(); }
-    if(!answered && /^[1-4]$/.test(e.key)){
-      var keys=Object.keys(cur.opts); var k=keys[+e.key-1]; if(k){ var b=document.querySelector('.opt[data-k="'+k+'"]'); if(b) b.click(); }
+    if(!answered && /^[1-4A-Da-d]$/.test(e.key)){
+      var k;
+      if(/^[1-4]$/.test(e.key)){ var keys=Object.keys(cur.opts); k=keys[+e.key-1]; }
+      else k=e.key.toUpperCase();
+      if(k){ var b=document.querySelector('.opt[data-k="'+k+'"]'); if(b) b.click(); }
     }
   });
   setTab('hist_obj');
