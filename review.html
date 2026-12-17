@@ -34,7 +34,7 @@ button.act.ghost{border-color:var(--line);color:var(--sub)}
 .opt.wrong{border-color:var(--bad);background:#fdeaea}
 .opt .mk{margin-left:auto;font-weight:700}
 .fb{margin-top:12px;font-size:15px}
-.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}
+.fb.good{color:var(--good)}.fb.bad{color:var(--bad)}.fb.warn{color:#d08a2a}
 .meta{color:var(--sub);font-size:13px}
 .tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--sub);margin-right:6px}
 .essay{white-space:pre-wrap;font-size:15px}
@@ -112,6 +112,7 @@ details[open] summary{margin-bottom:8px}
       <div class="fb" id="fb"></div>
       <div class="bar" style="margin-top:12px">
         <button class="act solid" id="btnSubmit">提交</button>
+        <button class="act ghost" id="btnDunno">我不会</button>
         <button class="act" id="btnNext">下一题</button>
       </div>
     </div>
@@ -201,18 +202,20 @@ details[open] summary{margin-bottom:8px}
     });
     $('fb').textContent=''; $('fb').className='fb';
     $('btnSubmit').classList.toggle('hide', false);
+    $('btnDunno').classList.toggle('hide', false);
   }
 
   function answerText(keys){
     return keys.map(function(k){ var t=cur.opts[k]; return t? k+'．'+t : k; }).join('；');
   }
 
-  function submit(){
+  function submit(giveUp){
     if(!cur || answered) return;
-    if(!sel.length){ $('fb').textContent='先选一个再提交。'; $('fb').className='fb'; return; }
+    if(giveUp){ sel=[]; }
+    else if(!sel.length){ $('fb').textContent='先选一个再提交。'; $('fb').className='fb'; return; }
     var correctKeys = cur.ans.split('');
     var sortedSel = sel.slice().sort();
-    var ok = (cur.type==='multi') ? sortedSel.join('')===cur.ans : sel[0]===cur.ans;
+    var ok = giveUp ? false : ((cur.type==='multi') ? sortedSel.join('')===cur.ans : sel[0]===cur.ans);
     answered = true; rec(cur, ok);
     var s = getSess(cur.sub, cur.ch);
     s.att.push({id:cur.id, t:cur.type, ok:ok});
@@ -232,7 +235,9 @@ details[open] summary{margin-bottom:8px}
     });
 
     var fbTxt;
-    if(ok){
+    if(giveUp){
+      fbTxt = '不会就先看答案：' + answerText(correctKeys) + '。' + (cur.exp ? ' 解析：' + cur.exp : '') + '已记进错题本。';
+    } else if(ok){
       fbTxt = '✓ 答对了。正确答案：' + answerText(correctKeys) + '。';
     } else {
       var picked = sel.slice().sort();
@@ -248,7 +253,7 @@ details[open] summary{margin-bottom:8px}
       }
     }
     $('fb').textContent = fbTxt;
-    $('fb').className = 'fb '+(ok?'good':'bad');
+    $('fb').className = 'fb '+(ok?'good':(giveUp?'warn':'bad'));
     var r=store[cur.id]; $('qmeta').innerHTML += ' <span class="meta">累计（'+r.ok+'/'+r.n+'）</span>';
     buildStatsOnly();
     renderReport();
@@ -370,7 +375,8 @@ details[open] summary{margin-bottom:8px}
     sess[sessKey(sub,ch)] = {att:[]}; saveSess();
     buildAll(); renderQ(); } };
   $('btnReport').onclick = function(){ var box=$('report'); if(box.classList.contains('hide')) renderReport(); else show('report', false); };
-  $('btnSubmit').onclick = submit;
+  $('btnSubmit').onclick = function(){ submit(false); };
+  $('btnDunno').onclick = function(){ submit(true); };
   updateShuffleBtn();
   $('btnNext').onclick = function(){ if(!pool.length) return; curIdx=(curIdx+1)%pool.length; renderQ(); };
   $('chSel').onchange = function(){ buildAll(); renderQ(); };
