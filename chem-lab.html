@@ -77,6 +77,7 @@
       <label class="row"><input type="checkbox" id="drop"> 滴管（每次 1 mL，否则默认加 5 mL）</label>
       <label class="row">加入体积 <input type="number" id="vol" value="5" min="1" max="50"> mL</label>
       <label class="row">自定义浓度 <input type="number" id="conc" step="0.01" min="0" placeholder="默认"> mol/L</label>
+      <label class="row">常用浓度 <select id="concfast"><option value="">不用</option><option value="0.1">0.1（稀）</option><option value="1">1</option><option value="6">6</option><option value="18">18（浓）</option></select></label>
       <label class="row">固体质量 <input type="number" id="mass" value="1" step="0.01" min="0.01"> g ／形态
         <select id="solidform"><option value="chunk">块状</option><option value="powder">粉末</option></select>
       </label>
@@ -142,6 +143,8 @@
   const dropEl = document.getElementById('drop');
   const volEl = document.getElementById('vol');
   const concEl = document.getElementById('conc');
+  const concFastEl = document.getElementById('concfast');
+  if(concFastEl) concFastEl.onchange = function(){ if(this.value !== '') concEl.value = this.value; };
   const massEl = document.getElementById('mass');
   const formEl = document.getElementById('solidform');
 
