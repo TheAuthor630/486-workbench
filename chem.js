@@ -122,6 +122,7 @@ function simulate(items, opts){
   const moles = {};
   const solids = [];
   let hasOil=false, hasSoap=false, hasGelatin=false, hasSoil=false, hasHotwater=false, hasWater=false;
+  let concH2SO4=0, diluteH2SO4=0;
   let hasCCl4=false, hasBenzene=false, hasMiscible=false;
   let hasLitmus=false, hasPhenol=false, hasMO=false;
   for(const it of items){
@@ -144,6 +145,7 @@ function simulate(items, opts){
     if(r.solid){ solids.push({id:r.id, name:r.name, moles:(it.vol||1)/1000*0.05, powder: it.form === 'powder'}); continue; }
     const c = (it.conc==null||it.conc==='') ? r.conc : Number(it.conc);
     const n = c * (it.vol/1000);
+    if(r.id==='H2SO4'){ if(c >= 10) concH2SO4 += n; else diluteH2SO4 += n; }
     for(const k in r.ions){ moles[k] = (moles[k]||0) + n*r.ions[k]; }
   }
   const get = k => moles[k] || 0;
@@ -317,6 +319,19 @@ function simulate(items, opts){
       addObs('加热后紫红色褪去，有气泡（CO₂↑）。（诱导期较长，Mn²⁺ 自催化）');
       addEq('2MnO₄⁻ + 5C₂O₄²⁻ + 16H⁺ = 2Mn²⁺ + 10CO₂↑ + 8H₂O');
     }
+  }
+  // 铜与浓硫酸（加热）
+  if(opts.heat && concH2SO4 > 0 && solids.some(s=>s.id==='Cu')){
+    const sc = solids.find(s=>s.id==='Cu');
+    const k = Math.min(sc.moles, get('H')/4, get('SO4')/2, concH2SO4/2);
+    if(k>0){
+      sub('H', 4*k); sub('SO4', 2*k); add('Cu2', k); add('SO2', k); add('H2O', 2*k); sc.moles -= k;
+      addObs('铜片表面冒起小气泡，溶液渐渐变蓝；放出的气体有刺激性气味，能使品红溶液褪色：SO₂↑（需要加热）。');
+      addEq('Cu + 2H₂SO₄(浓) --△--> CuSO₄ + SO₂↑ + 2H₂O');
+    }
+  }
+  if(solids.some(s=>s.id==='Cu') && diluteH2SO4 > 0 && concH2SO4 <= 0){
+    addObs('铜片在稀硫酸里安安静静，没有气泡——Cu 排在金属活动性顺序中氢的后面，不与稀酸反应。');
   }
   // 金属与酸 (Zn/Fe)
   for(const s of solids){
