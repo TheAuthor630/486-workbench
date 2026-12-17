@@ -925,20 +925,57 @@
     s = s.replace(/[\u2080-\u2089]/g, c => OCR_SUBS[OCR_SUB_CHARS.indexOf(c)]);
     return s;
   }
+  function _chemSkipGroup(s, j){
+    let d = 0;
+    for(let i = j; i < s.length; i++){
+      if(s[i] === '{') d++;
+      else if(s[i] === '}'){ d--; if(d === 0) return i + 1; }
+    }
+    return s.length;
+  }
+  function chemArrowClean(s){
+    const keepArg = ['stackrel','overset'];
+    const names = ['xrightarrow','xrightleftharpoons','xleftarrow','xleftrightharpoons','stackrel','overset','underset'];
+    let out = '', i = 0;
+    while(i < s.length){
+      let hit = null;
+      if(s[i] === '\\'){
+        for(const nm of names){ if(s.startsWith('\\' + nm, i) && !/[A-Za-z]/.test(s[i + 1 + nm.length] || '')){ hit = nm; break; } }
+      }
+      if(!hit){ out += s[i]; i++; continue; }
+      let j = i + 1 + hit.length;
+      while(j < s.length && /\s/.test(s[j])) j++;
+      if(s[j] === '['){ const k = s.indexOf(']', j); if(k > 0){ j = k + 1; while(j < s.length && /\s/.test(s[j])) j++; } }
+      if(keepArg.indexOf(hit) >= 0){
+        if(s[j] === '{'){ j = _chemSkipGroup(s, j); while(j < s.length && /\s/.test(s[j])) j++; }
+        if(s[j] === '{'){
+          const end = _chemSkipGroup(s, j);
+          out += chemArrowClean(s.slice(j + 1, end - 1));
+          i = end; continue;
+        }
+      } else {
+        if(s[j] === '{'){ j = _chemSkipGroup(s, j); while(j < s.length && /\s/.test(s[j])) j++; }
+        if(s[j] === '{'){ j = _chemSkipGroup(s, j); }
+      }
+      out += (hit === 'xleftarrow' || hit === 'xleftrightharpoons') ? '←' : (hit === 'xrightleftharpoons' ? '⇌' : '->');
+      i = j;
+    }
+    return out;
+  }
   function chemOcrClean(tex){
-    let s = String(tex||'');
-    s = s.replace(/\$/g,'').replace(/\\left|\\right/g,'');
-    s = s.replace(/\\xrightarrow\s*(\[[^\]]*\])?\s*\{[^}]*\}/g,'->');
-    s = s.replace(/\\stackrel\s*\{[^}]*\}/g,'');
-    s = s.replace(/\\(rightarrow|to|longrightarrow|Rightarrow|Longrightarrow)/g,'->');
-    s = s.replace(/\\(rightleftharpoons|leftrightharpoons|longleftrightarrow)/g,'\u21cc');
-    s = s.replace(/\\(uparrow|downarrow)/g,'');
-    s = s.replace(/\\(mathrm|mathbf|mathit|text|operatorname|rm)\s*/g,'');
-    s = s.replace(/[{}]/g,'');
-    s = s.replace(/_\s*(\d+)/g,'$1');
-    s = s.replace(/\^\s*(\d+)/g,'');
-    s = s.replace(/\\/g,'');
-    s = s.replace(/\s+/g,'');
+    let s = String(tex || '');
+    s = s.replace(/\$/g, '');
+    s = chemArrowClean(s);
+    s = s.replace(/\\(rightarrow|to|longrightarrow|Rightarrow|Longrightarrow)(?![A-Za-z])/g, '->');
+    s = s.replace(/\\(rightleftharpoons|leftrightharpoons|longleftrightarrow|leftrightarrow)(?![A-Za-z])/g, '⇌');
+    s = s.replace(/\\(left|right)(?![A-Za-z])/g, '');
+    s = s.replace(/\\(uparrow|downarrow|uparrow|downarrow)/g, '');
+    s = s.replace(/\\(mathrm|mathbf|mathit|text|operatorname|rm|bf|it|rm)\s*/g, '');
+    s = s.replace(/[{}]/g, '');
+    s = s.replace(/_\s*(\d+)/g, '$1');
+    s = s.replace(/\^\s*(\d+)/g, '');
+    s = s.replace(/\\/g, '');
+    s = s.replace(/\s+/g, '');
     return normChemText(s);
   }
   let _ocrImg = null, _ocrDrawing = false, _ocrHist = [];
