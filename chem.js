@@ -325,12 +325,14 @@ function simulate(items, opts){
       addEq('2MnO₄⁻ + 10I⁻ + 16H⁺ = 2Mn²⁺ + 5I₂ + 8H₂O');
     }
   }
-  // Cr2O7 + I- (酸性)
-  if(get('Cr2O7')>0 && get('I')>0 && get('H')>0){
-    const k = Math.min(get('Cr2O7'), get('I')/6, get('H')/14);
+  // Cr2O7 + I-（酸性条件更快；重铬酸钾溶液本身也显酸性，未另加酸时也能观察到反应）
+  if(get('Cr2O7')>0 && get('I')>0){
+    const acidic = get('H')>0;
+    const k = Math.min(get('Cr2O7'), get('I')/6, acidic ? get('H')/14 : Infinity);
     if(k>0){
-      sub('Cr2O7', k); sub('I', 6*k); sub('H', 14*k); add('Cr3', 2*k); add('I2', 3*k);
-      addObs('橙色变绿色（Cr³⁺），同时有 I₂ 生成呈棕色。');
+      sub('Cr2O7', k); sub('I', 6*k); if(acidic) sub('H', 14*k);
+      add('Cr3', 2*k); add('I2', 3*k);
+      addObs('橙色变绿色（Cr³⁺），同时有 I₂ 生成呈棕色；若溶液中有淀粉，则显深蓝色。' + (acidic ? '' : '（重铬酸钾溶液本身显酸性，反应较慢，加稀硫酸会更快更明显）'));
       addEq('Cr₂O₇²⁻ + 6I⁻ + 14H⁺ = 2Cr³⁺ + 3I₂ + 7H₂O');
     }
   }
@@ -678,6 +680,7 @@ function simulate(items, opts){
   if(get('CrO4')>0) colorCandidates.push('黄色（含 CrO₄²⁻）');
   if(get('Fe(OH)3')) colorCandidates.push('红褐色');
   let solutionColor = colorCandidates.length ? colorCandidates.join(' / ') : '无色（或很浅）';
+  if(hasStarch && get('I2')>0) solutionColor = '蓝色（深蓝至蓝黑：淀粉遇 I₂ 显蓝，混入 Cr³⁺ 会略发暗）';
   if(pptNames.length) solutionColor += '；沉淀：' + [...new Set(pptNames)].join('、');
 
   /* ---------- pH ---------- */
