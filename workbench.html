@@ -64,6 +64,54 @@ details pre{font-family:"Cambria Math","Times New Roman",monospace;white-space:p
 
 <div class="wrap" id="page-math">
   <div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>定理与法则（高数 · 偏导 / 积分）</h2>
+      <div class="hint" style="margin:0 0 8px">做题卡住时先来找，点标题展开。</div>
+      <details open>
+        <summary><b>一、复合函数求导（链式法则）与全微分</b></summary>
+        <div style="font-size:14px;line-height:1.9;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px;margin-top:6px">
+          <div><b>1) 一元复合（全导数）</b>：z=f(x,y)，x=x(t)，y=y(t) → dz/dt = ∂z/∂x·dx/dt + ∂z/∂y·dy/dt。</div>
+          <div><b>2) y 是 x 的函数</b>：z=f(x,φ(x)) → dz/dx = ∂f/∂x + ∂f/∂y·dy/dx。<span class="hint">（写 dy/dx，不写 ∂y/∂x）</span></div>
+          <div><b>3) 多中间变量</b>：z=u^v 这类幂指函数，u、v 都含 x 时 → dz/dx = v·u^(v−1)·u′ + u^v·ln u·v′。</div>
+          <div><b>4) 高阶链式</b>：二阶偏导要“既对中间变量求导，又对中间变量里的自变量求导”，分母里含 x 的项别漏。</div>
+          <div><b>5) 全微分</b>：dz = ∂z/∂x·dx + ∂z/∂y·dy；先求偏导再代点，dx、dy 原样保留。</div>
+          <div><b>6) 可微 ⇒ 连续，且偏导存在；反之不成立。</b>偏导存在推不出连续（反例：xy/(x²+y²) 在原点）。</div>
+        </div>
+      </details>
+      <details>
+        <summary><b>二、二重积分</b></summary>
+        <div style="font-size:14px;line-height:1.9;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px;margin-top:6px">
+          <div><b>1) 保序性</b>：D 上 f≤g ⇒ ∬f ≤ ∬g。（比较大小题首选，别硬算）</div>
+          <div><b>2) 对称性</b>：D 关于 y 轴对称，f 关于 x 为奇 → 积分为 0；f 为偶 → 2×右半边。关于 x 轴对称同理（看 y 的奇偶）。</div>
+          <div><b>3) 奇偶函数的现成结论</b>：ln(y+√(1+y²)) 是 y 的奇函数，其原函数 F(y)=y·ln(y+√(1+y²))−√(1+y²) 是偶函数。</div>
+          <div><b>4) 极坐标</b>：x=r cosθ, y=r sinθ, dxdy=r drdθ；圆环 r∈[a,b] 上比较 r²、r⁴、1/r² 的大小再保序。</div>
+          <div><b>5) 几何意义</b>：∬_D dxdy = D 的面积；∬_D f dxdy 只在 f≥0 时是曲顶柱体体积。</div>
+          <div><b>6) 常用换元</b>：椭圆 x²/a²+y²/b²=1 用 x=ar cosθ, y=br sinθ，面积 πab。</div>
+        </div>
+      </details>
+      <details>
+        <summary><b>三、定积分与反常积分</b></summary>
+        <div style="font-size:14px;line-height:1.9;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px;margin-top:6px">
+          <div><b>1) 定义</b>：∫_a^b f = lim_{λ→0} Σ f(ξ_i)Δx_i，分割可任意（不必等分），λ=max Δx_i→0，ξ_i 任意取。</div>
+          <div><b>2) 可积条件</b>：闭区间上连续 ⇒ 可积（充分非必要）；有界 + 有限个间断点也可积。</div>
+          <div><b>3) 微积分基本定理</b>：[∫_a^x f(t)dt]′ = f(x)；一般变限 F(x)=∫_{φ(x)}^{ψ(x)} f(t)dt → F′ = f(ψ)ψ′ − f(φ)φ′。</div>
+          <div><b>4) 对称区间</b>：∫_{−a}^a f = ∫_0^a (f(x)+f(−x))dx；奇函数为 0，偶函数为 2∫_0^a f。</div>
+          <div><b>5) 积分中值定理</b>：f 在 [a,b] <b>连续</b> ⇒ ∃ξ，∫_a^b f = f(ξ)(b−a)。仅“有界”不够。</div>
+          <div><b>6) 交换上下限</b>：∫_b^a f = −∫_a^b f。</div>
+          <div><b>7) Wallis</b>：∫_0^{π/2} cos⁴θ dθ = (3/4)(1/2)(π/2) = 3π/16；偶函数用二倍。</div>
+          <div><b>8) 常见积分</b>：∫dx/(1+x²)=arctan x+C；∫x√(1−x²)dx = −(1/3)(1−x²)^{3/2}+C；∫dx/(x²−a²) 用部分分式拆开。</div>
+        </div>
+      </details>
+      <details>
+        <summary><b>四、旋转体体积与面积</b></summary>
+        <div style="font-size:14px;line-height:1.9;background:#fbf8f2;border:1px solid #e6dfd0;border-radius:8px;padding:8px 12px;margin-top:6px">
+          <div><b>绕 x 轴</b>：V = π∫_a^b [上曲线² − 下曲线²] dx（两曲线围成）。</div>
+          <div><b>绕 y 轴</b>：V = π∫_c^d [外半径² − 内半径²] dy，半径用 x 表示。</div>
+          <div><b>平面面积</b>：S = ∫_a^b (上 − 下) dx；若给的是 x 关于 y 的曲线就换 y 积分。</div>
+          <div><b>找交点再定上下限</b>：先解方程定 a、b，再看区间中谁在上。</div>
+        </div>
+      </details>
+    </div>
     <div class="card">
       <h2>函数</h2>
       <div class="row">
