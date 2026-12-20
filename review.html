@@ -86,6 +86,7 @@ details[open] summary{margin-bottom:8px}
     <button class="tab" data-t="eng_vocab">英语·词汇语法</button>
     <button class="tab" data-t="eng_cloze">英语·完形</button>
     <button class="tab" data-t="eng_trans">英语·翻译</button>
+    <button class="tab" data-t="math_obj">高数·选择题</button>
     <button class="tab" data-t="wrong">错题本</button>
   </div>
 
@@ -129,6 +130,7 @@ details[open] summary{margin-bottom:8px}
 </div>
 <script src="review-data.js"></script>
 <script src="review-eng.js"></script>
+<script src="review-math.js"></script>
 <script>
 
 (function(){
@@ -148,6 +150,14 @@ details[open] summary{margin-bottom:8px}
       bank.push({id:'ec_'+u+'_'+i, sub:'eng', type:'single', ch:u+' 完形', q:it.q, opts:co, ans:ansKey, exp:it.exp||''}); });
   });
 
+  var MATH = window.REVIEW_MATH || {sections:[]};
+  (MATH.sections||[]).forEach(function(sec){
+    (sec.items||[]).forEach(function(it,i){
+      var op = it.opts || {};
+      if(it.type==='tf' && !Object.keys(op).length){ op={T:'正确 √',F:'错误 ×'}; }
+      bank.push({id:'m_'+sec.id+'_'+i, sub:'math', type:it.type, ch:sec.name, q:it.q, opts:op, ans:it.ans, exp:it.exp||''});
+    });
+  });
   var KEY = 'review486.v1';
   var SKEY = 'review486.sess.v1';
   var store = {};
@@ -157,7 +167,7 @@ details[open] summary{margin-bottom:8px}
   try{ sess = JSON.parse(localStorage.getItem(SKEY)||'{}') || {}; }catch(e){ sess = {}; }
   function saveSess(){ try{ localStorage.setItem(SKEY, JSON.stringify(sess)); }catch(e){} }
 
-  function subOf(t){ if(t==='inorg') return 'inorg'; if(t==='eng_vocab'||t==='eng_cloze') return 'eng'; return 'hist'; }
+  function subOf(t){ if(t==='inorg') return 'inorg'; if(t==='eng_vocab'||t==='eng_cloze') return 'eng'; if(t==='math_obj') return 'math'; return 'hist'; }
   function sessKey(sub, ch){ return sub+'|'+(ch||''); }
   function getSess(sub, ch){ var k=sessKey(sub,ch); if(!sess[k]) sess[k]={att:[]}; return sess[k]; }
   function typeName(t){ return {single:'单选', multi:'多选', tf:'判断'}[t]||t; }
@@ -268,7 +278,7 @@ details[open] summary{margin-bottom:8px}
     if(giveUp){
       fbTxt = '不会就先看答案：' + answerText(correctKeys) + '。' + (cur.exp ? ' 解析：' + cur.exp : '') + '已记进错题本。';
     } else if(ok){
-      fbTxt = '✓ 答对了。正确答案：' + answerText(correctKeys) + '。';
+      fbTxt = '✓ 答对了。正确答案：' + answerText(correctKeys) + '。' + (cur.exp ? ' 解析：' + cur.exp : '');
     } else {
       var picked = sel.slice().sort();
       var missed = correctKeys.filter(function(k){ return picked.indexOf(k)<0; });
@@ -281,6 +291,7 @@ details[open] summary{margin-bottom:8px}
       } else {
         fbTxt += ' 你选了：' + sel[0] + '（不对）。';
       }
+      if(cur.exp) fbTxt += ' 解析：' + cur.exp;
     }
     $('fb').textContent = fbTxt;
     $('fb').className = 'fb '+(ok?'good':(giveUp?'warn':'bad'));
@@ -303,7 +314,7 @@ details[open] summary{margin-bottom:8px}
   }
 
   function renderReport(){
-    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze'){ show('report', false); return; }
+    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze' && curTab!=='math_obj'){ show('report', false); return; }
     var sub = subOf(curTab);
     var ch = $('chSel') ? $('chSel').value : '';
     var s = getSess(sub, ch);
@@ -386,7 +397,7 @@ details[open] summary{margin-bottom:8px}
   function setTab(t){
     curTab = t;
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(b){ b.classList.toggle('on', b.dataset.t===t); });
-    var isQuiz = (t==='hist_obj'||t==='inorg'||t==='eng_vocab'||t==='eng_cloze');
+    var isQuiz = (t==='hist_obj'||t==='inorg'||t==='eng_vocab'||t==='eng_cloze'||t==='math_obj');
     show('panel-quiz', isQuiz);
     $('tabs').classList.toggle('hide', false);
     show('panel-essay', t==='hist_essay');
@@ -425,7 +436,7 @@ details[open] summary{margin-bottom:8px}
   $('chSel').onchange = function(){ buildAll(); renderQ(); };
   $('typeSel').onchange = function(){ buildAll(); renderQ(); };
   document.addEventListener('keydown', function(e){
-    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze') return;
+    if(curTab!=='hist_obj' && curTab!=='inorg' && curTab!=='eng_vocab' && curTab!=='eng_cloze' && curTab!=='math_obj') return;
     if(e.key==='Enter'){ e.preventDefault(); if(answered) $('btnNext').click(); else submit(); }
     if(!answered && /^[1-4A-Da-d]$/.test(e.key)){
       var k;
