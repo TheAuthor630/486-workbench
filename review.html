@@ -103,6 +103,9 @@ details[open] summary{margin-bottom:8px}
         <button class="act" id="btnShuffle">随机</button>
         <button class="act ghost" id="btnReset">清空本页进度</button>
         <button class="act" id="btnReport">本次报告</button>
+        <button class="act" id="btnExport">导出进度</button>
+        <button class="act" id="btnImport">导入进度</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
         <span class="meta" id="progressTxt"></span>
       </div>
       <div class="progress"><i id="progressBar"></i></div>
@@ -445,6 +448,30 @@ details[open] summary{margin-bottom:8px}
       if(k){ var b=document.querySelector('.opt[data-k="'+k+'"]'); if(b) b.click(); }
     }
   });
+  $('btnExport').onclick = function(){
+    var data = {v:1, savedAt:new Date().toISOString(), store:store, sess:sess};
+    var blob = new Blob([JSON.stringify(data)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    var d = new Date();
+    var nm = '486review_' + d.getFullYear() + ('0'+(d.getMonth()+1)).slice(-2) + ('0'+d.getDate()).slice(-2) + '.json';
+    a.download = nm; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+  };
+  $('btnImport').onclick = function(){ $('importFile').click(); };
+  $('importFile').onchange = function(e){
+    var f = e.target.files && e.target.files[0]; if(!f) return;
+    var rd = new FileReader();
+    rd.onload = function(){
+      try{
+        var d = JSON.parse(rd.result);
+        if(d && d.store){ store = d.store; sess = d.sess || {}; save(); saveSess(); buildAll(); renderWrong(); alert('进度已导入。'); }
+        else alert('文件里没有进度数据。');
+      }catch(err){ alert('读不出来：'+err.message); }
+    };
+    rd.readAsText(f, 'utf-8');
+    e.target.value = '';
+  };
   setTab('hist_obj');
 })();
 </script>
