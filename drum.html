@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>486 的鼓垫</title>
+<style>
+  :root{ --cream:#faf7f2; --ink:#2b2723; --muted:#8a8279; --orange:#c2542b; --panel:#fffdf9; --line:#e8e1d7; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{ margin:0; background:var(--cream); color:var(--ink);
+        font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif; }
+  .wrap{ max-width:760px; margin:0 auto; padding:22px 18px 48px; }
+  h1{ font-size:26px; margin:0 0 4px; letter-spacing:.5px; }
+  .sub{ color:var(--muted); font-size:13px; margin-bottom:18px; }
+  .pads{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  .pad{ position:relative; border:2px solid var(--orange); border-radius:16px; background:var(--panel);
+         padding:18px 8px 14px; cursor:pointer; user-select:none; text-align:center;
+         transition:transform .06s ease, background .08s ease, box-shadow .08s ease; }
+  .pad:active, .pad.hit{ transform:scale(.96); background:#ffe9df; box-shadow:0 0 0 4px rgba(194,84,43,.12) inset; }
+  .pad .name{ font-size:18px; font-weight:600; }
+  .pad .key{ display:inline-block; margin-top:6px; font-size:12px; color:var(--orange);
+              border:1px solid var(--orange); border-radius:6px; padding:1px 7px; }
+  .pad .desc{ display:block; margin-top:6px; font-size:11px; color:var(--muted); }
+  .bar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:18px; }
+  button.btn{ border:1px solid var(--line); background:var(--panel); color:var(--ink);
+              border-radius:10px; padding:9px 14px; font-size:14px; cursor:pointer; }
+  button.btn.primary{ background:var(--orange); border-color:var(--orange); color:#fff; }
+  button.btn:disabled{ opacity:.45; cursor:default; }
+  .status{ font-size:13px; color:var(--muted); margin-left:auto; }
+  .log{ margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+        padding:10px 12px; font-size:12px; color:var(--muted); min-height:42px;
+        font-family:ui-monospace,Consolas,monospace; white-space:pre-wrap; }
+  .foot{ margin-top:22px; font-size:13px; color:var(--muted); line-height:1.7; }
+  .foot b{ color:var(--orange); }
+  @media (max-width:520px){ .pads{ grid-template-columns:repeat(2,1fr); } h1{ font-size:22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>486 的鼓垫</h1>
+  <div class="sub">点方块或者按键盘。想录一段就按“录”，再按一次停，然后放。</div>
+
+  <div class="pads" id="pads"></div>
+
+  <div class="bar">
+    <button class="btn primary" id="rec">● 录</button>
+    <button class="btn" id="play" disabled>▶ 放</button>
+    <button class="btn" id="clear" disabled>清空</button>
+    <span class="status" id="status">准备中…</span>
+  </div>
+
+  <div class="log" id="log">还没敲过。</div>
+
+  <div class="foot">
+    <b>键位</b>：1 底鼓 · 2 军鼓 · 3 踩镲 · 4 开镲 · 5 通鼓 · 6 吊镲<br>
+    录完再按一次，能放；放的时候再点“放”会停下。
+  </div>
+</div>
+
+<script>
+const PADS = [
+  { id:'kick',  name:'底鼓', key:'1', desc:'咚' },
+  { id:'snare', name:'军鼓', key:'2', desc:'哒' },
+  { id:'hat',   name:'踩镲', key:'3', desc:'嚓' },
+  { id:'ohat',  name:'开镲', key:'4', desc:'嚓——' },
+  { id:'tom',   name:'通鼓', key:'5', desc:'咚隆' },
+  { id:'crash', name:'吊镲', key:'6', desc:'锵' },
+];
+const padsEl = document.getElementById('pads');
+const logEl = document.getElementById('log');
+const statusEl = document.getElementById('status');
+const recBtn = document.getElementById('rec');
+const playBtn = document.getElementById('play');
+const clearBtn = document.getElementById('clear');
+
+let ctx = null;
+let noiseBuf = null;
+const padEls = {};
+
+function ensureCtx(){
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const len = Math.floor(ctx.sampleRate * 1.2);
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+
+function noise(dur, filterType, freq, gainVal, q){
+  const c = ensureCtx();
+  const t = c.currentTime;
+  const src = c.createBufferSource();
+  src.buffer = noiseBuf;
+  src.loop = false;
+  const flt = c.createBiquadFilter();
+  flt.type = filterType;
+  flt.frequency.value = freq;
+  if (q) flt.Q.value = q;
+  const g = c.createGain();
+  g.gain.setValueAtTime(gainVal, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(flt); flt.connect(g); g.connect(c.destination);
+  src.start(t); src.stop(t + dur + 0.02);
+}
+
+function tone(f0, f1, dur, gainVal, type){
+  const c = ensureCtx();
+  const t = c.currentTime;
+  const o = c.createOscillator();
+  o.type = type || 'sine';
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = c.createGain();
+  g.gain.setValueAtTime(gainVal, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t + dur + 0.02);
+}
+
+const SOUNDS = {
+  kick(){  tone(130, 42, 0.22, 0.9); noise(0.03, 'lowpass', 400, 0.25); },
+  snare(){ noise(0.18, 'bandpass', 1900, 0.55, 0.8); tone(210, 140, 0.11, 0.35, 'triangle'); },
+  hat(){   noise(0.06, 'highpass', 7800, 0.35); },
+  ohat(){  noise(0.32, 'highpass', 7000, 0.3); },
+  tom(){   tone(190, 95, 0.28, 0.8); },
+  crash(){ noise(0.85, 'highpass', 5200, 0.4); },
+};
+
+function hit(id){
+  if (!SOUNDS[id]) return;
+  ensureCtx();
+  SOUNDS[id]();
+  const el = padEls[id];
+  if (el) { el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'), 90); }
+  if (recording) record.push({ t: Date.now() - recStart, id });
+  appendLog(PADS.find(p=>p.id===id)?.name || id);
+}
+
+// ---------- 界面 ----------
+PADS.forEach(p => {
+  const b = document.createElement('div');
+  b.className = 'pad';
+  b.innerHTML = `<div class="name">${p.name}</div><div class="key">${p.key}</div><span class="desc">${p.desc}</span>`;
+  b.addEventListener('pointerdown', (e)=>{ e.preventDefault(); hit(p.id); });
+  padsEl.appendChild(b);
+  padEls[p.id] = b;
+});
+
+const keyMap = {};
+PADS.forEach(p => { keyMap[p.key] = p.id; });
+window.addEventListener('keydown', (e)=>{
+  if (e.repeat) return;
+  const id = keyMap[e.key];
+  if (id) { e.preventDefault(); hit(id); }
+});
+
+// ---------- 录音 ----------
+let recording = false, record = [], recStart = 0;
+let playTimers = [], playing = false;
+
+function appendLog(name){
+  const now = new Date();
+  const ts = `${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const line = `${ts}  ${name}`;
+  const cur = logEl.dataset.lines ? logEl.dataset.lines.split('\n') : [];
+  cur.push(line);
+  while (cur.length > 8) cur.shift();
+  logEl.dataset.lines = cur.join('\n');
+  logEl.textContent = cur.join('\n');
+}
+
+recBtn.addEventListener('click', ()=>{
+  if (!recording) {
+    ensureCtx();
+    record = []; recStart = Date.now(); recording = true;
+    recBtn.textContent = '■ 停';
+    recBtn.classList.remove('primary');
+    playBtn.disabled = true; clearBtn.disabled = true;
+    statusEl.textContent = '正在录…';
+    logEl.dataset.lines = ''; logEl.textContent = '正在录，敲点吧。';
+  } else {
+    recording = false;
+    recBtn.textContent = '● 录';
+    recBtn.classList.add('primary');
+    playBtn.disabled = record.length === 0; clearBtn.disabled = record.length === 0;
+    statusEl.textContent = record.length ? `录了 ${record.length} 下` : '这次没录到东西';
+  }
+});
+
+function stopPlay(){
+  playing = false;
+  playTimers.forEach(t => clearTimeout(t));
+  playTimers = [];
+  playBtn.textContent = '▶ 放';
+  statusEl.textContent = '准备中…';
+}
+
+playBtn.addEventListener('click', ()=>{
+  if (playing) { stopPlay(); return; }
+  if (!record.length) return;
+  ensureCtx();
+  playing = true;
+  playBtn.textContent = '■ 停';
+  statusEl.textContent = '在放…';
+  const span = record[record.length-1].t;
+  record.forEach(ev => {
+    const t = setTimeout(()=>{ SOUNDS[ev.id] && SOUNDS[ev.id](); }, ev.t);
+    playTimers.push(t);
+  });
+  const end = setTimeout(()=>{ stopPlay(); }, span + 600);
+  playTimers.push(end);
+});
+
+clearBtn.addEventListener('click', ()=>{
+  stopPlay();
+  record = [];
+  playBtn.disabled = true; clearBtn.disabled = true;
+  statusEl.textContent = '清空了';
+  logEl.dataset.lines = ''; logEl.textContent = '还没敲过。';
+});
+
+statusEl.textContent = '按 1-6 或点方块';
+</script>
+</body>
+</html>
