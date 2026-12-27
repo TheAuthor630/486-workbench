@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>486 代码台 · Python</title>
+<style>
+:root{--bg:#f7f5ef;--card:#fffdf7;--line:#e6dfd0;--ink:#2f2a24;--muted:#8a8172;--accent:#d9542b;--accent2:#2a7f62;--code:#fbf6ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.navlink{margin-left:auto;font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:#fff}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+.page{display:none}
+.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:600}
+.card h3{font-size:14px;margin:14px 0 6px;color:var(--accent2)}
+.card p,.card li{font-size:14px;line-height:1.85;color:#4a4338}
+.card ul,.card ol{margin:6px 0;padding-left:22px}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
+pre.code{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;line-height:1.7;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre;margin:8px 0;color:#2f2a24}
+button.tool{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--ink);margin:2px 4px 2px 0}
+button.tool:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer}
+button.primary:hover{filter:brightness(.94)}
+.editor{width:100%;min-height:360px;font-family:Consolas,"Cascadia Mono",monospace;font-size:14px;line-height:1.65;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);resize:vertical;tab-size:4}
+.editor:focus{outline:2px solid #f0b8a4;border-color:var(--accent)}
+.outbox{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;line-height:1.65;background:#1f1b16;color:#f4efe2;border-radius:10px;padding:12px;min-height:96px;white-space:pre-wrap;margin-top:10px;overflow:auto;max-height:360px}
+.outbox .err{color:#ff8a7a}
+.qitem{border-bottom:1px dashed var(--line);padding:12px 0}
+.qitem:last-child{border-bottom:none}
+.qtitle{font-size:14.5px;line-height:1.7;margin-bottom:8px;font-weight:600}
+.opt{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:14px;line-height:1.6}
+.opt:hover{border-color:var(--accent)}
+.opt input{margin-top:3px}
+.opt.correct{border-color:#2a7f62;background:#eef8f2}
+.opt.wrong{border-color:#c0392b;background:#fdecea}
+.opt.chosen{box-shadow:inset 0 0 0 1px var(--accent)}
+.fb{margin-top:8px;font-size:13.5px;line-height:1.75}
+.fb.ok{color:#2a7f62}
+.fb.warn{color:#c0392b}
+.fb b{color:var(--accent)}
+.qbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.pill{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:#fff}
+.search{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;color:var(--ink)}
+.cheat{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:820px){.cheat{grid-template-columns:1fr}}
+.cheat .card{margin:0}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+.lesson .meta{font-size:12px;color:var(--muted);margin-bottom:6px}
+.note{background:#fff7f3;border-left:4px solid var(--accent);padding:8px 12px;border-radius:6px;font-size:13.5px;line-height:1.8;margin:8px 0;color:#4a4338}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>486 代码台</h1><span class="sub">Python 学堂 · 练手 · 刷题 · 速查</span>
+  <div class="tabs">
+    <button id="t-learn" class="on" onclick="showTab('learn')">学堂</button>
+    <button id="t-play" onclick="showTab('play')">练手</button>
+    <button id="t-quiz" onclick="showTab('quiz')">刷题</button>
+    <button id="t-cheat" onclick="showTab('cheat')">速查</button>
+  </div>
+  <a class="navlink" href="workbench.html">回工作台</a>
+</header>
+
+<div class="wrap">
+
+<!-- ================= 学堂 ================= -->
+<div id="page-learn" class="page on">
+  <div class="card" style="padding:12px 16px">
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#4a4338">
+      <span>📘 从零开始，按顺序读</span>
+      <span>▶ 每个例子都可以「打开到练手」直接跑</span>
+      <span>🧪 练手区是简化版 Python，numpy/pandas 只在课上讲、不在浏览器跑</span>
+    </div>
+  </div>
+  <div id="lessons"></div>
+</div>
+
+<!-- ================= 练手 ================= -->
+<div id="page-play" class="page">
+  <div class="card">
+    <h2>Python 练手区</h2>
+    <p class="hint">写点什么就点「运行」。print 会原样显示，变量、循环、函数、列表、字典、字符串都能跑。input() 会跳出一个对话框问你。报错会显示在下面——报错不丢人，看哪一行。</p>
+    <textarea id="editor" class="editor" spellcheck="false"># 欢迎来练手
+name = "述文"
+for i in range(1, 4):
+    print(i, "遍：你好呀", name)
+</textarea>
+    <div style="margin-top:8px">
+      <button class="primary" onclick="runEditor()">▶ 运行</button>
+      <button class="tool" onclick="loadSample(0)">打印练习</button>
+      <button class="tool" onclick="loadSample(1)">循环练习</button>
+      <button class="tool" onclick="loadSample(2)">列表练习</button>
+      <button class="tool" onclick="loadSample(3)">函数练习</button>
+      <button class="tool" onclick="loadSample(4)">字典练习</button>
+      <button class="tool" onclick="loadSample(5)">猜数字</button>
+      <button class="tool" onclick="clearEditor()">清空</button>
+    </div>
+    <div id="output" class="outbox">运行结果会出现在这里。</div>
+  </div>
+</div>
+
+<!-- ================= 刷题 ================= -->
+<div id="page-quiz" class="page">
+  <div class="card">
+    <div class="qbar">
+      <h2 style="margin:0">Python 小题库</h2>
+      <span class="pill" id="qstat">已答 0 / 0 · 正确 0</span>
+      <button class="tool" onclick="resetQuiz()">重做</button>
+    </div>
+    <p class="hint">选好点「提交」看答案和解析；多选题要多选。</p>
+    <div id="quizlist"></div>
+  </div>
+</div>
+
+<!-- ================= 速查 ================= -->
+<div id="page-cheat" class="page">
+  <div class="card">
+    <input id="cheatsearch" class="search" oninput="filterCheat()" placeholder="搜语法点，比如：切片、字典、for、lambda">
+  </div>
+  <div id="cheatgrid" class="cheat"></div>
+</div>
+
+</div>
+
+<script src="skulpt.min.js"></script>
+<script src="skulpt-stdlib.js"></script>
+<script>
+/* ------------------------------------------------------------------ */
+var LESSONS = [
+  {tag:"基础", title:"1. 第一个程序：print", body:'<p><b>print()</b> 把东西打到屏幕上。字符串用引号包起来，数字不要引号。下面每一行都会输出一行。</p><p>※ 每行开头的 <code>#</code> 是注释，Python 不会执行它——写给自己看的。</p>', code:'print("你好，世界")\nprint("486 在此")\nprint(1 + 2)\nprint("1 + 2 =", 1 + 2)  # 逗号隔开会用空格分开'},
+  {tag:"基础", title:"2. 变量与数据类型", body:'<p>变量就是一个名字，把值装进去。常见类型：<b>int</b>（整数）、<b>float</b>（小数）、<b>str</b>（字符串）、<b>bool</b>（True/False）。<b>type()</b> 可以看类型。</p><p>字符串和数字相加会报错：<code>"3" + 4</code> 不行，要 <code>int("3") + 4</code>。</p>', code:'name = "述文"\nage = 18\npi = 3.14\nok = True\nprint(name, age, pi, ok)\nprint(type(age), type(pi), type(name))\na = "3"\nprint(int(a) + 4)     # 7\nprint(a + "4")        # 34'},
+  {tag:"基础", title:"3. 输入 input 与转换", body:'<p><b>input()</b> 让你在对话框里输入，返回值永远是<b>字符串</b>。要算数就得先 <code>int()</code> 或 <code>float()</code> 转。</p>', code:'name = input("你叫什么？")\nprint("你好，" + name)\nn = input("给我一个数字：")\nprint("它的平方是", int(n) ** 2)'},
+  {tag:"基础", title:"4. 条件判断 if / elif / else", body:'<p>条件后面跟<b>冒号</b>，下一行<b>缩进四个空格</b>。比较用 <code>==</code>（相等）、<code>!=</code>、<code>&gt;</code>、<code>&lt;</code>、<code>&gt;=</code>。<b>一个等号是赋值，两个才是比较。</b></p>', code:'score = 87\nif score >= 90:\n    print("优秀")\nelif score >= 80:\n    print("良好")\nelse:\n    print("下次再战")\n\nif score >= 80 and score < 90:\n    print("80 到 89 之间")'},
+  {tag:"基础", title:"5. 循环 for 与 while", body:'<p><b>for i in range(...)</b> 按次数循环；<b>while</b> 按条件循环，记得让条件能变。</p><ul><li>range(n)：0 到 n-1</li><li>range(a, b)：a 到 b-1</li><li>range(a, b, 2)：步长</li></ul><p><b>break</b> 立刻跳出，<b>continue</b> 跳过本轮剩下的部分。</p>', code:'for i in range(1, 6):\n    print("第", i, "次")\n\ns = 0\nfor x in range(1, 101):\n    s += x\nprint("1+...+100 =", s)\n\nn = 3\nwhile n > 0:\n    print("倒计时", n)\n    n -= 1\nprint("发射！")'},
+  {tag:"基础", title:"6. 列表 list", body:'<p>列表是有顺序的一串东西，用方括号。位置从 0 开始，<b>list[-1] 是最后一个</b>。</p><ul><li>append / insert / pop / remove / len / in</li><li>切片 lst[a:b] 取 a 到 b-1；lst[::-1] 反转</li></ul>', code:'fruits = ["苹果", "香蕉", "橘子"]\nprint(fruits[0], fruits[-1])\nfruits.append("芒果")\nprint(fruits, len(fruits))\nprint(fruits[1:3])\nfor f in fruits:\n    print("我爱", f)\nif "香蕉" in fruits:\n    print("有香蕉")'},
+  {tag:"基础", title:"7. 字典 dict", body:'<p>字典是<b>键: 值</b>对，用大括号。按键取值 <code>d["键"]</code>，取不到会报错；<code>d.get("键", 默认值)</code> 更安全。</p><p>修改：<code>d["键"] = 新值</code>。遍历：<code>for k, v in d.items()</code>。</p>', code:'scores = {"张三": 87, "李四": 66, "王五": 90}\nprint(scores["李四"])\nscores["李四"] = 78          # 改\nscores["赵六"] = 85          # 加\nprint(scores)\nfor k, v in scores.items():\n    print(k, v)\nprint("张三在吗：", "张三" in scores)'},
+  {tag:"基础", title:"8. 函数 def", body:'<p>函数把一段代码起个名字，<b>def 名字(参数):</b>，里面缩进，最后 <b>return</b> 结果。没写 return 就返回 None。</p><p>默认参数：<code>def f(a, b=1)</code>，调用时可以不传 b。</p>', code:'def add(a, b):\n    return a + b\n\ndef greet(name, word="你好"):\n    return word + "，" + name\n\nprint(add(3, 4))\nprint(greet("述文"))\nprint(greet("述文", "早上好"))'},
+  {tag:"基础", title:"9. 字符串常用方法", body:'<p>字符串可以切片，也有方法：<b>len、upper、lower、strip、replace、split、join、find、count</b>。</p><p>拼接字符串：<code>"-".join(list)</code>；格式化输出用 <b>f"文本{变量}"</b>。</p>', code:'s = "  Hello Python  "\nprint(s.strip())\nprint(s.strip().lower())\nprint("a,b,c".split(","))\nprint("-".join(["甲", "乙", "丙"]))\nt = "述文"\nprint(f"{t}，你好！你有 {len(t)} 个字")'},
+  {tag:"基础", title:"10. 异常处理 try / except", body:'<p>程序可能出错（除以 0、类型不对、找不到键）。把可能出错的代码放进 <b>try:</b>，出错时走 <b>except:</b>，就不会整个崩掉。</p>', code:'try:\n    x = int("abc")\nexcept ValueError:\n    print("这不是数字")\n\ntry:\n    print(1 / 0)\nexcept ZeroDivisionError:\n    print("不能除以 0")'},
+  {tag:"基础", title:"11. 常用标准库 math / random", body:'<p><code>import 模块</code> 导入库，用 <code>模块.函数</code> 调用。math 管算术，random 管随机数。</p>', code:'import math\nimport random\nprint(math.sqrt(16))\nprint(math.pi)\nprint(random.randint(1, 6))   # 掷骰子，1~6\nprint(random.choice(["红", "蓝", "绿"]))'},
+  {tag:"算法", title:"12. 算法思维：二分查找", body:'<p>在<b>有序</b>序列里找东西，每次看中间，砍掉一半。复杂度 <b>O(log n)</b>。</p><ol><li>前提：数组有序</li><li>定 left、right，循环直到相遇</li><li>mid = (left + right) // 2；比目标小就搜右半，比目标大就搜左半</li></ol>', code:'def bsearch(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            left = mid + 1\n        else:\n            right = mid - 1\n    return -1\n\nnums = [1, 3, 5, 7, 9, 11, 13]\nprint(bsearch(nums, 9))   # 4\nprint(bsearch(nums, 8))   # -1'},
+  {tag:"数据", title:"13. NumPy 入门（看代码，不在浏览器跑）", body:'<p>NumPy 是 Python 做数组计算的地基。<b>注意</b>：下面的代码需要在电脑上装好 numpy 才能跑，练手区不带它，这里只用来读。</p>', code:'import numpy as np\n\na = np.array([1, 2, 3, 4, 5])\nprint(a * 2)            # [ 2  4  6  8 10]\nprint(a.sum(), a.mean())\nprint(a[a > 2])         # 筛选\n\nm = np.arange(1, 7).reshape(2, 3)\nprint(m.shape)          # (2, 3)\nprint(m.T)              # 转置'},
+  {tag:"数据", title:"14. pandas 入门（看代码）", body:'<p>pandas 的 <b>DataFrame</b> 就是“带列名的表格”。<b>read_csv 读文件、head 看前几行、describe 看统计、mean 求平均、groupby 分组</b>。</p>', code:'import pandas as pd\n\ndf = pd.read_csv("scores.csv")\nprint(df.head())\nprint(df.describe())\nprint(df["成绩"].mean())\nprint(df.groupby("班级")["成绩"].mean())\nprint(df.sort_values("成绩", ascending=False))'},
+  {tag:"数据", title:"15. matplotlib 画图（看代码）", body:'<p>画图三步：<b>准备数据 → plt.plot → plt.show</b>。标题 <code>plt.title()</code>，横轴 <code>plt.xlabel()</code>，纵轴 <code>plt.ylabel()</code>，保存 <code>plt.savefig()</code>。</p>', code:'import matplotlib.pyplot as plt\n\nx = [0, 1, 2, 3]\ny = [0, 1, 4, 9]\nplt.plot(x, y, marker="o")\nplt.title("y = x^2")\nplt.xlabel("x")\nplt.ylabel("y")\nplt.show()'},
+  {tag:"概念", title:"16. 计算思维四步与定义", body:'<p>计算思维是“用计算机科学的基础概念去<b>解决问题、设计系统、理解人类行为</b>”，不是“计算机的思维”。</p><ul><li><b>问题分解</b>：把大问题拆成小问题</li><li><b>模式识别</b>：找规律、趋势</li><li><b>抽象</b>：抽出一般原理、简化</li><li><b>算法设计</b>：写出一系列详细指令</li></ul><p>考试里出现“汉堡分层”“背包问题步骤”“找规律”就按这四个词对号入座。</p>', code:'# 用代码体会一下「分解」：\n# 把「算 1 到 100 的和」拆成「生成 1..100」+「求和」\n\ndef total(n):\n    s = 0\n    for i in range(1, n + 1):\n        s += i\n    return s\n\nprint(total(100))'}
+];
+
+function buildLessons(){
+  var box = document.getElementById('lessons');
+  var html = '';
+  LESSONS.forEach(function(L, idx){
+    var code = L.code.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    html += '<div class="card lesson"><div class="meta"><span class="tag">'+L.tag+'</span></div>'
+      + '<h2>'+L.title+'</h2>'
+      + L.body
+      + '<pre class="code">'+code+'</pre>'
+      + '<button class="tool" onclick="openInEditor('+idx+')">▶ 打开到练手</button>'
+      + '<button class="tool" onclick="runLesson('+idx+')">⚡ 直接运行看结果</button>'
+      + '<div class="outbox" id="out'+idx+'" style="display:none"></div>'
+      + '</div>';
+  });
+  box.innerHTML = html;
+}
+function openInEditor(i){
+  document.getElementById('editor').value = LESSONS[i].code;
+  showTab('play');
+  document.getElementById('output').textContent = '已把第 ' + (i+1) + ' 课的例子放进来了，点「运行」。';
+}
+function runLesson(i){
+  var out = document.getElementById('out'+i);
+  out.style.display = 'block';
+  out.textContent = '';
+  runCode(LESSONS[i].code, out);
+}
+
+/* ---------------- Skulpt 运行 ---------------- */
+var _running = false;
+function clearOutput(el){ el.textContent = ''; el.className = 'outbox'; }
+function runCode(code, outEl){
+  if (outEl === undefined) outEl = document.getElementById('output');
+  if (typeof Sk === 'undefined'){ outEl.textContent = 'Skulpt 没加载上（skulpt.min.js 找不到）'; return; }
+  outEl.textContent = '';
+  var buf = '';
+  var flush = function(){ outEl.textContent = buf; };
+  try {
+    Sk.configure({
+      output: function(text){ buf += text; flush(); },
+      inputfun: function(prompt){ return window.prompt(prompt || ''); },
+      inputfunTakesPrompt: true,
+      read: function(x){
+        if (x in Sk.builtinFiles['files']) return Sk.builtinFiles['files'][x];
+        throw "File not found: '" + x + "'";
+      },
+      __future__: Sk.python3
+    });
+    outEl.textContent = '（运行中…）';
+    var p = Sk.importMainWithBody("<stdin>", false, code, true);
+    buf += '\n（运行结束）';
+    outEl.textContent = buf;
+  } catch (e){
+    buf += '\n' + String(e) + '\n';
+    outEl.textContent = buf;
+  }
+}
+function runEditor(){
+  runCode(document.getElementById('editor').value, document.getElementById('output'));
+}
+function clearEditor(){
+  document.getElementById('editor').value = '';
+}
+var SAMPLES = [
+  'for i in range(1, 6):\n    print("第", i, "行")\nprint("结束了")',
+  's = 0\nfor x in range(1, 101):\n    s += x\nprint("总和", s)\n\nfor i in range(5, 0, -1):\n    print(i)\nprint("发射")',
+  'a = [3, 1, 4, 1, 5, 9, 2, 6]\nprint("最大", max(a), "最小", min(a))\nprint("排序", sorted(a))\nprint("反转", a[::-1])\nprint("有几个1：", a.count(1))',
+  'def f(x):\n    return x * x + 1\n\nfor i in range(4):\n    print(i, "->", f(i))',
+  'd = {"语文": 90, "数学": 85, "英语": 88}\ntotal = sum(d.values())\nprint("总分", total, "平均", total / len(d))\nfor k, v in d.items():\n    print(k, v)',
+  '# 猜数字：1~20\nimport random\ntarget = random.randint(1, 20)\nfor t in range(5):\n    g = int(input("猜一个 1~20 的数："))\n    if g == target:\n        print("猜中了！")\n        break\n    elif g < target:\n        print("小了")\n    else:\n        print("大了")\nelse:\n    print("机会用完，答案是", target)'
+];
+function loadSample(i){
+  document.getElementById('editor').value = SAMPLES[i];
+  document.getElementById('output').textContent = '已载入示例，点「运行」。';
+}
+
+/* ---------------- 题库 ---------------- */
+var QUIZ = [
+  {q:"下面哪条语句能输出 1 到 5（含）？", opts:["for i in range(5): print(i)","for i in range(1, 6): print(i)","for i in range(1, 5): print(i)","while i < 5: print(i)"], ans:[1], exp:"range(a, b) 取 a 到 b-1，所以 range(1,6) 是 1..5。"},
+  {q:"a = [1, 2, 3]，执行 a.append(4) 后 a 是什么？", opts:["[1, 2, 3]","[4, 1, 2, 3]","[1, 2, 3, 4]","报错"], ans:[2], exp:"append 加到末尾；insert(0,4) 才是加到开头。"},
+  {q:"type(3 / 2) 的结果是什么？", opts:["int","float","str","bool"], ans:[1], exp:"Python 3 里 / 永远是真除法，得 float；要整除用 //。"},
+  {q:"要判断 x 是不是偶数，写法正确的是：", opts:["if x % 2 = 0:","if x / 2 == 0:","if x % 2 == 0:","if x == 0:"], ans:[2], exp:"求余用 %，比较用 ==；= 是赋值。"},
+  {q:"下面哪个会把字符串 s 两边的空格去掉？", opts:["s.strip()","s.split()","s.upper()","s.replace(' ')"] , ans:[0], exp:"strip() 去首尾空白；replace(' ', '') 去所有空格但不是“两边”。"},
+  {q:"字典 d = {'a': 1}，取不存在的键 'b' 又不想报错，可以写：", opts:["d['b']","d.get('b')","d.b","d[b]"], ans:[1], exp:"get 取不到返回 None（或你给的默认值）；d['b'] 会 KeyError。"},
+  {q:"下面哪一行会报错？", opts:["print(3 + 4)","print(\"3\" + 4)","print(3 * 4)","print(\"3\" * 4)"], ans:[1], exp:"字符串加数字会 TypeError；字符串 * 整数是重复拼接，合法。"},
+  {q:"在列表上做二分查找的前提是：", opts:["列表元素全是数字","列表已经排好序","列表长度是偶数","列表里不能有重复"], ans:[1], exp:"二分靠“大小关系”砍半，必须有序。"},
+  {q:"for 循环里 continue 的作用是：", opts:["跳出整个循环","跳过本轮剩余语句，进入下一轮","结束程序","什么都不做"], ans:[1], exp:"break 才是跳出整个循环；continue 只跳过本轮。"},
+  {q:"下面哪个是「问题分解」的例子？", opts:["把汉堡拆成面包片、素菜、肉片、底层面包来理解","从一堆数字里找规律","给算法写一份详细步骤","把现实问题抽象成数学结构"], ans:[0], exp:"拆成小部分 = 分解；找规律是模式识别；写步骤是算法设计；抽象是抽象。"},
+  {q:"要把 Python 数据转成 JSON 字符串，用 json 的哪个方法？", opts:["json.loads()","json.dumps()","json.read()","json.parse()"], ans:[1], exp:"dumps = data to string；loads = string to data。"},
+  {q:"pandas 里求一列平均值的方法是：", opts:["min()","max()","mean()","sum()"], ans:[2], exp:"mean 平均，sum 求和。"},
+  {q:"plt.title() 的作用是：", opts:["设置横轴标签","设置图表标题","设置刻度","显示图表"], ans:[1], exp:"标题 title，横轴 xlabel，纵轴 ylabel，显示 show。"},
+  {q:"下列哪种操作是无损、可以完全还原原图的？", opts:["图像旋转","图像缩小","图像错切","图像镜像"], ans:[3], exp:"镜像只是交换像素位置，再镜像一次就回到原图；旋转/错切要重采样，缩小丢像素。"},
+  {q:"一个部门可以有多名职工、每个职工只属于一个部门，部门与职工的联系是：", opts:["一对多","多对一","多对多","一对一"], ans:[0], exp:"从部门这一侧看是一对多。"},
+  {q:"在 MySQL 里创建数据库 db1 的命令是：", opts:["create table db1","use db1","create database db1","create db1"], ans:[2], exp:"create database 名字；use 是切换；create table 是建表。"},
+  {q:"强化学习的四个基本要素不包括：", opts:["智能体","策略","价值函数","奖励函数"], ans:[0], exp:"四个要素是策略、奖励函数、价值函数、模型（环境模型）；智能体是主体，不是要素。"},
+  {q:"关于计算思维，下列说法错误的是：", opts:["目标是解决问题、设计系统、理解人类行为","简单来说就是计算机的思维","常被分为分解、模式识别、抽象、算法设计四步","是人类三大思维能力之一（实验、理论、计算）"], ans:[1], exp:"计算思维是人的思维方式，不是计算机的思维。"},
+  {q:"print('C:\\some\\'ame') 会输出什么？", opts:["C:\\some'ame","C:\\some\\","C:ome'ame","报错"], ans:[0], exp:"字符串里 \\\\ 是一个反斜杠，\\' 是单引号——所以原样输出 C:\\some'ame。题目里那个引号是转义，别被吓到。"},
+  {q:"下面哪个是 pandas 读取 CSV 的函数？", opts:["pd.read_csv()","pd.read_excel()","pd.open()","pd.load_csv()"], ans:[0], exp:"read_csv 读 csv，read_excel 读 xlsx。"},
+  {q:"下列哪个是 DAG（有向无环图）的特点？", opts:["从任意顶点出发走若干条有向边后都无法回到该顶点","图中任意两点之间只有一条唯一通路","图中存在无限个分支","只能有有限个顶点和有向边"], ans:[0], exp:"DAG 的定义就是没有有向环，所以回不到起点；不一定通路唯一。"},
+  {q:"光刻技术包含的过程不包括：", opts:["涂光刻胶","刻蚀","曝光","离子注入"], ans:[3], exp:"离子注入是掺杂工艺，不属光刻步骤；涂胶、曝光、刻蚀是光刻。"},
+  {q:"Python 中 data = {'张三': 87, '李四': 66}，把李四改成 78 正确的是：", opts:["data.update(李四=78)","data['李四'] = 78","data.update({'李四': 78})","data.update('李四'=78)"], ans:[1,2], exp:"B 直接按键盘改；C 的 update 传字典也可以。A 的关键字参数用中文名不合法，D 语法错。"},
+  {q:"下面哪些语句可以让 a = [2,3] 和 b = [4,5] 合并成 [2,3,4,5]？", opts:["a.extend(b)","a = a * b","a += b","a.insert(b)"], ans:[0,2], exp:"extend 和 += 都能拼接列表；* 是重复，insert 需要位置和元素。"},
+  {q:"关于 Python 缩进与注释，下列说法错误的是：", opts:["缩进只能用 Tab 键实现","同一层次的语句必须对齐","一行可以写多条语句，用分号隔开","注释不会被执行"], ans:[0], exp:"缩进用空格、Tab 都行（官方推荐四个空格）；一行可以用分号写多条语句；对齐是硬要求；注释不会执行。"},
+  {q:"Python 字典的键可以是：", opts:["列表","字典","整数或字符串","集合"], ans:[2], exp:"键必须可哈希，list/dict/set 都不行；整数、字符串、元组可以。"}
+];
+
+var _quizState = {};
+function renderQuiz(){
+  var box = document.getElementById('quizlist');
+  var html = '';
+  QUIZ.forEach(function(q, i){
+    var opts = '';
+    q.opts.forEach(function(o, j){
+      opts += '<label class="opt" id="opt-'+i+'-'+j+'"><input type="'+(q.ans.length>1?'checkbox':'radio')+'" name="q'+i+'" value="'+j+'"> <span>'+String.fromCharCode(65+j)+'. '+o+'</span></label>';
+    });
+    html += '<div class="qitem" id="q'+i+'"><div class="qtitle">'+(i+1)+'. '+q.q+'</div>'+opts+
+      '<div><button class="tool" onclick="submitQuiz('+i+')">提交</button></div>'+
+      '<div class="fb" id="fb'+i+'"></div></div>';
+  });
+  box.innerHTML = html;
+  updateQuizStat();
+}
+function submitQuiz(i){
+  var q = QUIZ[i];
+  var chosen = [];
+  q.opts.forEach(function(_, j){
+    var el = document.querySelector('input[name="q'+i+'"][value="'+j+'"]');
+    if (el && el.checked) chosen.push(j);
+  });
+  if (!chosen.length){ document.getElementById('fb'+i).innerHTML = '<span class="fb warn">还没选。</span>'; return; }
+  var correct = chosen.slice().sort().join(',') === q.ans.slice().sort().join(',');
+  q.opts.forEach(function(_, j){
+    var lab = document.getElementById('opt-'+i+'-'+j);
+    lab.classList.remove('correct','wrong','chosen');
+    if (q.ans.indexOf(j) >= 0) lab.classList.add('correct');
+    if (chosen.indexOf(j) >= 0 && q.ans.indexOf(j) < 0) lab.classList.add('wrong');
+  });
+  var fb = document.getElementById('fb'+i);
+  fb.className = 'fb ' + (correct ? 'ok' : 'warn');
+  var ansTxt = q.ans.map(function(a){ return String.fromCharCode(65+a); }).join('、');
+  fb.innerHTML = (correct ? '✓ 对了。' : '✗ 错了。') + ' 正确答案：<b>' + ansTxt + '</b>。<br>解析：' + q.exp;
+  _quizState[i] = correct;
+  updateQuizStat();
+}
+function updateQuizStat(){
+  var done = Object.keys(_quizState).length;
+  var right = Object.keys(_quizState).filter(function(k){ return _quizState[k]; }).length;
+  document.getElementById('qstat').textContent = '已答 ' + done + ' / ' + QUIZ.length + ' · 正确 ' + right;
+}
+function resetQuiz(){
+  _quizState = {};
+  renderQuiz();
+}
+
+/* ---------------- 速查 ---------------- */
+var CHEATS = [
+  {t:"打印与注释", items:["print(\"你好\")","print(a, b)   # 逗号分隔","# 单行注释","用 f\"文本{x}\" 格式化"]},
+  {t:"数据类型", items:["int 整数  / float 小数","str 字符串  / bool True False","type(x) 看类型","int(a) / float(a) / str(a) 转换","** 幂   // 整除   % 取余"]},
+  {t:"条件", items:["if 条件:","elif 条件:","else:","==  !=  <  >  <=  >=","and  or  not"]},
+  {t:"循环", items:["for i in range(n):","for x in 列表:","while 条件:","break 跳出   continue 跳过本轮","range(a, b) 不含 b"]},
+  {t:"列表", items:["[]  /  a[i]  /  a[-1]","append(x) 末尾加","insert(i, x) 指定位置","pop() 弹出末尾  remove(x) 删值","len(a)  /  x in a","切片 a[1:3]  /  a[::-1] 反转","sorted(a)  /  a.sort()"]},
+  {t:"字符串", items:["s.strip() 去首尾空白","s.lower()/upper()","s.replace(a, b)","s.split(\",\")","\"-\".join(list)","s.find(\"x\")  /  s.count(\"x\")","len(s)"]},
+  {t:"字典", items:["d = {\"键\": 值}","d[\"键\"] 取值  /  d.get(\"键\", 默认)","d[\"键\"] = 值 赋值/新增","del d[\"键\"] 删除","for k, v in d.items():","键必须可哈希（list 不行）"]},
+  {t:"函数", items:["def 名字(参数):","    return 值","默认参数 def f(a, b=1)","返回值不写 = None","lambda x: x * 2"]},
+  {t:"文件与异常", items:["with open(\"a.txt\", \"r\", encoding=\"utf-8\") as f:","    f.read()  /  f.write(\"x\")","try:","except ValueError:","import json / main"]},
+  {t:"常用库", items:["import math  math.sqrt() math.pi","import random  random.randint(1,6)","import json  json.dumps() json.loads()","import pandas as pd  pd.read_csv()","import matplotlib.pyplot as plt  plt.plot()"]},
+  {t:"pandas", items:["df.head() 前五行","df.describe() 统计","df[\"列\"].mean()","df.groupby(\"列\").mean()","df.sort_values(\"列\")","df.fillna(0) 填缺失值"]},
+  {t:"常见错误", items:["缩进乱 → IndentationError","中文冒号/引号 → SyntaxError","字符串 + 数字 → TypeError","列表/字典当字典键 → TypeError","除以 0 → ZeroDivisionError"]},
+  {t:"算法", items:["二分查找 O(log n)：前提有序","排序：sort/sorted","计算思维四步：分解、模式识别、抽象、算法设计","线性时间 O(n)：遍历一遍"]},
+  {t:"SQL", items:["create database 库名","use 库名","create table 表名 (...)","insert into 表 values (...)","delete from 表 where 条件","update 表 set 列=值 where 条件"]}
+];
+function buildCheats(){
+  var grid = document.getElementById('cheatgrid');
+  var html = '';
+  CHEATS.forEach(function(c){
+    html += '<div class="card"><h2>'+c.t+'</h2><ul>' + c.items.map(function(it){ return '<li><code>'+it.replace(/</g,'&lt;')+'</code></li>'; }).join('') + '</ul></div>';
+  });
+  grid.innerHTML = html;
+}
+function filterCheat(){
+  var v = document.getElementById('cheatsearch').value.trim().toLowerCase();
+  Array.prototype.forEach.call(document.getElementById('cheatgrid').children, function(card){
+    card.style.display = (!v || card.textContent.toLowerCase().indexOf(v) >= 0) ? '' : 'none';
+  });
+}
+
+function showTab(name){
+  ['learn','play','quiz','cheat'].forEach(function(t){
+    document.getElementById('page-'+t).classList.toggle('on', t === name);
+    document.getElementById('t-'+t).classList.toggle('on', t === name);
+  });
+}
+
+buildLessons();
+renderQuiz();
+buildCheats();
+</script>
+</body>
+</html>
