@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>486 写作台 · 四级作文</title>
+<style>
+:root{--bg:#f7f5ef;--card:#fffdf7;--line:#e6dfd0;--ink:#2f2a24;--muted:#8a8172;--accent:#d9542b;--accent2:#2a7f62;--code:#fbf6ea}
+*{box-sizing:border-box}
+body{margin:0;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:600}
+header .sub{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.navlink{margin-left:auto;font-size:13px;color:var(--accent);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:#fff}
+.wrap{max-width:1080px;margin:0 auto;padding:16px}
+.page{display:none}
+.page.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);font-weight:600}
+.card h3{font-size:14px;margin:14px 0 6px;color:var(--accent2)}
+.card p,.card li{font-size:14px;line-height:1.85;color:#4a4338}
+.card ul,.card ol{margin:6px 0;padding-left:22px}
+.badge{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--muted);margin-left:6px;vertical-align:middle}
+pre{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;line-height:1.7;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;white-space:pre-wrap;margin:8px 0;color:#2f2a24}
+.tpl{border-left:4px solid var(--accent);background:#fff7f3;border-radius:6px;padding:8px 12px;font-size:13.5px;line-height:1.85;margin:8px 0;color:#4a4338}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+button.tool{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;color:var(--ink)}
+button.tool:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:9px 16px;font-size:14px;cursor:pointer}
+textarea{width:100%;min-height:200px;font-family:Consolas,"Cascadia Mono",monospace;font-size:14px;line-height:1.7;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;color:var(--ink);resize:vertical}
+textarea:focus{outline:2px solid #f0b8a4;border-color:var(--accent)}
+.counter{font-size:13px;color:var(--accent2);font-weight:600}
+.counter.warn{color:#c0392b}
+label.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.7;margin:6px 0;cursor:pointer}
+label.check input{margin-top:4px}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.vocab .v{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.7}
+.vocab .v b{color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<header>
+  <h1>486 写作台</h1><span class="sub">四级作文 · 模板框架 / 范文 / 词库</span>
+  <div class="tabs">
+    <button id="t-gai" class="on" onclick="showTab('gai')">要求与审题</button>
+    <button id="t-tpl" onclick="showTab('tpl')">类型模板</button>
+    <button id="t-fan" onclick="showTab('fan')">范文</button>
+    <button id="t-vocab" onclick="showTab('vocab')">话题词库</button>
+    <button id="t-tool" onclick="showTab('tool')">写作助手</button>
+  </div>
+  <a class="navlink" href="workbench.html">回工作台</a>
+</header>
+<div class="wrap">
+
+<div id="page-gai" class="page on">
+  <div class="card">
+    <h2>四级作文基本信息</h2>
+    <ul>
+      <li><b>时间：30 分钟</b>；<b>字数：120–180 词</b>（不足 100 词扣分，过多也占时间）</li>
+      <li>分值 106.5 分（按 15 分制评，再换算）</li>
+      <li>题目给出情景/要点，<b>必须覆盖全部要点</b>，少写一条就掉档</li>
+    </ul>
+    <h3>评分看三样</h3>
+    <ol>
+      <li><b>切题</b>：有没有回应题目要求（观点、原因、建议、格式）</li>
+      <li><b>结构</b>：段落清楚、有主题句、有衔接词</li>
+      <li><b>语言</b>：语法错误少，句式有变化，拼写正确</li>
+    </ol>
+    <div class="tpl"><b>结论：</b>语法正确 &gt; 用词高级；写对句子 &gt; 堆难词。模板只帮你开头结尾，中间必须有内容。</div>
+  </div>
+  <div class="card">
+    <h2>审题 30 秒：圈出关键词</h2>
+    <ol>
+      <li>圈<b>对象</b>：college students / online learning / a friend…</li>
+      <li>圈<b>任务</b>：give advice? discuss both views? describe a chart? write a letter?</li>
+      <li>圈<b>格式</b>：议论文 / 书信（称呼、落款）/ 通知（NOTICE）/ 演讲稿</li>
+      <li>圈<b>人称与时态</b>：建议信给朋友 → 第二人称；图表过去数据 → 过去时</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h2>通用三段式</h2>
+    <ul>
+      <li><b>第一段（2–3 句）</b>：引出话题 + 表明立场/任务</li>
+      <li><b>第二段（4–6 句）</b>：2–3 个论点，每个论点后跟一句解释或例子（First… Besides… Finally…）</li>
+      <li><b>第三段（2–3 句）</b>：总结/建议/展望（In short… Only in this way can we…）</li>
+    </ul>
+    <h3>常用衔接词</h3>
+    <p>First of all / For one thing… For another… / In addition / What's more / However / On the other hand / As a result / For example / In conclusion / As far as I am concerned</p>
+  </div>
+</div>
+
+<div id="page-tpl" class="page">
+  <div class="card">
+    <h2>① 观点对比类 <span class="badge">议论文最常见</span></h2>
+    <div class="tpl">
+      <b>首段</b>：When it comes to ___, opinions vary from person to person. Some people hold the view that ___, while others argue that ___.<br>
+      <b>主体</b>：Those who support ___ argue that ___. For one thing, ___. For another, ___. On the other hand, opponents point out that ___. They believe ___.<br>
+      <b>结尾</b>：As far as I am concerned, ___. It is important that we ___.
+    </div>
+  </div>
+  <div class="card">
+    <h2>② 现象解释 / 原因 + 建议</h2>
+    <div class="tpl">
+      <b>首段</b>：In recent years, ___ has become increasingly common among ___.<br>
+      <b>原因</b>：There are several reasons behind this phenomenon. First and foremost, ___. In addition, ___. Last but not least, ___.<br>
+      <b>建议</b>：To deal with this issue, effective measures should be taken. On the one hand, ___. On the other hand, ___.<br>
+      <b>结尾</b>：Only in this way can we ___.
+    </div>
+  </div>
+  <div class="card">
+    <h2>③ 利弊分析</h2>
+    <div class="tpl">
+      <b>首段</b>：Nowadays, ___ has attracted wide attention. Just like a coin has two sides, it brings both benefits and problems.<br>
+      <b>利</b>：On the positive side, ___. Moreover, ___.<br>
+      <b>弊</b>：However, it also has negative effects. For instance, ___.<br>
+      <b>结尾</b>：Therefore, we should ___. Only by ___ can we ___.
+    </div>
+  </div>
+  <div class="card">
+    <h2>④ 名言 / 引语类</h2>
+    <div class="tpl">
+      <b>首段</b>：The saying “___” reminds us that ___.<br>
+      <b>主体</b>：This idea can be illustrated by ___. Take ___ for example. ___. Besides, ___.<br>
+      <b>结尾</b>：In conclusion, the saying teaches us ___. As far as I am concerned, ___.
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑤ 图表类</h2>
+    <div class="tpl">
+      <b>首段</b>：As is clearly shown in the chart, ___. From the figures, we can see that the number of ___ rose/fell from ___ to ___ between ___ and ___.<br>
+      <b>主体</b>：Several factors contribute to this change. First, ___. Second, ___. What's more, ___.<br>
+      <b>结尾</b>：In conclusion, the chart reflects ___. It can be predicted that ___ in the future.
+    </div>
+    <p class="hint">图表趋势词：rise / increase / climb / decrease / drop / fall / remain stable / reach a peak of… / account for…</p>
+  </div>
+  <div class="card">
+    <h2>⑥ 建议信 <span class="badge">应用文</span></h2>
+    <div class="tpl">
+      Dear ___,<br>
+      I am glad to hear that ___. I am writing to offer some suggestions on ___.<br>
+      To begin with, you'd better ___. In addition, it is advisable to ___. Finally, ___.<br>
+      I hope these suggestions will be helpful. I am looking forward to your reply.<br>
+      Yours sincerely,<br>
+      Li Hua
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑦ 邀请信</h2>
+    <div class="tpl">
+      Dear ___,<br>
+      I am writing to invite you to ___ (活动), which will be held in/on ___ at ___.<br>
+      The activity aims to ___. During the event, ___. Besides, ___.<br>
+      Would you please let me know by ___ whether you can attend? I am looking forward to your reply.<br>
+      Yours sincerely,<br>
+      Li Hua
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑧ 通知 Notice</h2>
+    <div class="tpl">
+      NOTICE<br>
+      ___ (活动) will be held on ___ in ___.<br>
+      Those who are interested are welcome to ___. Please ___ (报名方式/要求).<br>
+      For more information, please contact ___.<br>
+      The Students' Union<br>
+      (Date)
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑨ 申请信 / 自荐信</h2>
+    <div class="tpl">
+      Dear Sir or Madam,<br>
+      I am writing to apply for the position of ___ advertised on ___.<br>
+      I am a ___ student and I am good at ___. Besides, I have ___.<br>
+      I would appreciate it if you could give me an opportunity. I am looking forward to your reply.<br>
+      Yours sincerely,<br>
+      Li Hua
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑩ 投诉信</h2>
+    <div class="tpl">
+      Dear ___,<br>
+      I am writing to complain about ___ I bought/experienced on ___.<br>
+      The problem is that ___. Besides, ___.<br>
+      I hope you can ___ as soon as possible. Otherwise, I will ___.<br>
+      Yours sincerely,<br>
+      Li Hua
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑪ 感谢信</h2>
+    <div class="tpl">
+      Dear ___,<br>
+      I am writing to express my sincere thanks for ___.<br>
+      Without your help, I could not have ___. Your patience and kindness ___ .<br>
+      I will never forget ___. Once again, thank you very much.<br>
+      Yours sincerely,<br>
+      Li Hua
+    </div>
+  </div>
+  <div class="card">
+    <h2>⑫ 演讲稿</h2>
+    <div class="tpl">
+      Good morning, everyone! It's my honor to stand here and give a speech on ___.<br>
+      As we all know, ___. First of all, ___. In addition, ___. Finally, ___.<br>
+      In a word, ___. Let's ___ together! Thank you for listening.
+    </div>
+  </div>
+</div>
+
+<div id="page-fan" class="page">
+  <div class="card">
+    <h2>范文 1：Should College Students Take Part-time Jobs?（观点对比）</h2>
+    <pre>When it comes to whether college students should take part-time jobs, opinions vary from person to person. Some students believe that working part-time is a waste of time that should be spent on study. Others, however, argue that part-time jobs offer valuable experience.
+
+Those who support part-time jobs point out that students can learn how to manage time, communicate with others and adapt to society. On the other hand, opponents worry that a busy work schedule may leave little time for study and even lead to poor grades.
+
+As far as I am concerned, taking part-time jobs is beneficial as long as students keep a balance between work and study. After all, what we learn in college is not only knowledge from books but also the ability to live independently.</pre>
+    <p class="hint">结构：双方观点 → 各自理由 → 我的平衡立场。约 135 词。</p>
+  </div>
+  <div class="card">
+    <h2>范文 2：The Popularity of Online Learning（现象解释 + 建议）</h2>
+    <pre>In recent years, online learning has become increasingly popular among college students. Instead of sitting in a classroom, more and more students choose to study through computers and mobile phones.
+
+There are several reasons behind this phenomenon. First and foremost, online courses are convenient and flexible, allowing students to study anytime and anywhere. In addition, they provide rich resources from excellent teachers all over the world. Last but not least, the cost is usually lower than that of traditional courses.
+
+However, online learning also has its problems. For example, students may be easily distracted when they are alone in front of a screen. Therefore, we should make full use of its advantages and meanwhile develop self-discipline. Only in this way can online learning truly benefit us.</pre>
+    <p class="hint">结构：现象 → 三原因 → 一点问题 + 建议。约 130 词。</p>
+  </div>
+  <div class="card">
+    <h2>范文 3：A Letter of Advice（建议信）</h2>
+    <pre>Dear Li Ming,
+
+I am glad to hear that you want to improve your English writing. I am writing to offer some practical suggestions.
+
+To begin with, you'd better read English articles every day and imitate their sentence patterns. As a result, you will become familiar with the way native speakers organize ideas. In addition, it is advisable to keep a diary in English, which helps you practice using new words and grammar. Finally, you can exchange your compositions with your classmates and correct mistakes together.
+
+I hope these suggestions will be helpful. I am looking forward to hearing good news from you.
+
+Yours sincerely,
+Li Hua</pre>
+    <p class="hint">注意：称呼、正文三段、落款齐全；语气是给朋友提建议，不必太正式。约 125 词。</p>
+  </div>
+  <div class="card">
+    <h2>范文 4：An Invitation Letter（邀请信）</h2>
+    <pre>Dear Professor Smith,
+
+I am writing to invite you to our English Corner, which will be held in the school hall on June 15th.
+
+The activity aims to offer students a chance to practice their spoken English. During the event, students will give short speeches and take part in group discussions. Besides, we would be honored if you could come and share your thoughts on English learning.
+
+Would you please let me know by June 10th whether you can attend? We are looking forward to your reply.
+
+Yours sincerely,
+Li Hua</pre>
+    <p class="hint">结构：邀请事由 → 活动内容 → 请对方回复是否到场。约 105 词，考试时可再加一两句凑到 120+。</p>
+  </div>
+  <div class="card">
+    <h2>范文 5：Students' Ways of Relaxing（图表类）</h2>
+    <pre>As is clearly shown in the chart, students' ways of relaxing have changed a lot over the past two years. The proportion of students who play sports rose from 20% to 35%, while the number of those who play computer games fell from 45% to 25%.
+
+Several factors contribute to this change. First, more students have realized that health is important for their study and life. Second, schools have organized more sports activities and encouraged students to take exercise. What's more, spending too much time online has been proved harmful to eyesight.
+
+In conclusion, the chart reflects a healthier trend among college students. It can be predicted that more and more students will take up sports after class.</pre>
+    <p class="hint">结构：描述数据 → 三个原因 → 预测。约 130 词。</p>
+  </div>
+</div>
+
+<div id="page-vocab" class="page">
+  <div class="card">
+    <h2>常考话题 × 高频表达</h2>
+    <div class="vocab">
+      <div class="v"><b>校园生活</b><br>take part-time jobs 兼职<br>join a club 加社团<br>broaden one's horizons 开阔眼界<br>social practice 社会实践</div>
+      <div class="v"><b>科技与网络</b><br>online learning 线上学习<br>convenient and flexible 方便灵活<br>be addicted to 沉迷于<br>spend too much time online</div>
+      <div class="v"><b>环境</b><br>environmental protection 环保<br>save energy 节约能源<br>low-carbon life 低碳生活<br>take measures 采取措施</div>
+      <div class="v"><b>健康</b><br>keep a balanced diet 均衡饮食<br>take regular exercise 规律锻炼<br>stay up late 熬夜<br>be harmful to one's health</div>
+      <div class="v"><b>就业与未来</b><br>job hunting 求职<br>improve oneself 提升自己<br>have a bright future 前途光明<br>adapt to society 适应社会</div>
+      <div class="v"><b>教育</b><br>knowledge from books 书本知识<br>practical ability 实践能力<br>learn independently 自主学习<br>develop good habits</div>
+      <div class="v"><b>传统文化</b><br>traditional culture 传统文化<br>pass down 传承<br>be proud of 为…自豪<br>cultural confidence 文化自信</div>
+      <div class="v"><b>人际关系</b><br>communicate with 交流<br>get along well with 相处融洽<br>show respect for 尊重<br>make friends with</div>
+      <div class="v"><b>消费观</b><br>spend money wisely 理性消费<br>save money 存钱<br>be crazy about 迷恋<br>waste of money 浪费钱</div>
+      <div class="v"><b>好用的连接</b><br>First of all 首先<br>What's more 而且<br>However 然而<br>As a result 因此<br>In conclusion 总之</div>
+    </div>
+  </div>
+</div>
+
+<div id="page-tool" class="page">
+  <div class="card">
+    <h2>写作助手 · 字数与检查</h2>
+    <p class="hint">把草稿贴进来，实时数词数；提交前逐条打勾。</p>
+    <textarea id="draft" oninput="countDraft()" placeholder="在此输入或粘贴你的英文作文…"></textarea>
+    <div style="margin-top:8px" class="toolbar">
+      <span class="counter" id="wc">0 词</span>
+      <span class="hint" id="wchint">目标：120–180 词</span>
+      <button class="tool" onclick="clearDraft()">清空</button>
+    </div>
+    <h3>交卷前自查</h3>
+    <label class="check"><input type="checkbox"> 三段齐全，第一段表明立场/任务，最后一段有总结</label>
+    <label class="check"><input type="checkbox"> 每个要点都回应到了（原因/建议/双方观点）</label>
+    <label class="check"><input type="checkbox"> 用了 3 个以上衔接词，每段有主题句</label>
+    <label class="check"><input type="checkbox"> 书信有称呼和落款；通知有 NOTICE 和落款</label>
+    <label class="check"><input type="checkbox"> 时态统一：图表用过去时，议论文多用一般现在时</label>
+    <label class="check"><input type="checkbox"> 检查拼写、单复数、主谓一致、冠词</label>
+    <label class="check"><input type="checkbox"> 没有把中文句子硬翻成英文</label>
+  </div>
+  <div class="card">
+    <h2>万能句型速览</h2>
+    <ul>
+      <li>When it comes to ___, opinions vary.</li>
+      <li>There are several reasons behind this phenomenon.</li>
+      <li>It is + adj. + for sb. to do sth.</li>
+      <li>Only in this way can we ___.（倒装）</li>
+      <li>As far as I am concerned, ___.</li>
+      <li>What we learn is not only ___ but also ___.</li>
+      <li>It is high time that we took action.（虚拟语气）</li>
+    </ul>
+  </div>
+</div>
+
+</div>
+<script>
+function showTab(name){
+  ['gai','tpl','fan','vocab','tool'].forEach(function(t){
+    document.getElementById('page-'+t).classList.toggle('on', t===name);
+    document.getElementById('t-'+t).classList.toggle('on', t===name);
+  });
+}
+function countDraft(){
+  var t = document.getElementById('draft').value.trim();
+  var n = t ? t.split(/\s+/).filter(function(x){return x.length>0;}).length : 0;
+  var el = document.getElementById('wc');
+  el.textContent = n + ' 词';
+  el.className = 'counter' + ((n>0 && (n<120 || n>180)) ? ' warn' : '');
+  document.getElementById('wchint').textContent = (n<120 ? '还差 ' + (120-n) + ' 词' : (n>180 ? '超了 ' + (n-180) + ' 词' : '字数达标（120–180）'));
+}
+var savedDraft = localStorage.getItem('486writing.draft');
+if (savedDraft){ document.getElementById('draft').value = savedDraft; countDraft(); }
+document.getElementById('draft').addEventListener('input', function(){ localStorage.setItem('486writing.draft', this.value); });
+function clearDraft(){ document.getElementById('draft').value=''; localStorage.removeItem('486writing.draft'); countDraft(); }
+</script>
+</body>
+</html>
